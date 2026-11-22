@@ -133,6 +133,10 @@ const ConstructionCardTask = ({
        
 
         <div className="divider my-1 opacity-60"></div>
+        {/* PERCENT ACC  */}
+        <div>
+        
+        </div>
         {/* CARD ACTIONS */}
         <div className="card-actions justify-end">
           {children}

@@ -17,7 +17,7 @@ const ProjectPage = () => {
           <AddTask />
         </Suspense>
       </ToolsNavar>
-      <div className="flex flex-col gap-4 w-full place-items-center p-4">
+      <div className="flex flex-1 flex-col gap-4 w-full place-items-center p-4">
         <Suspense fallback={<div>Loading...</div>}>
           <ConstructionTaskContainer />
         </Suspense>

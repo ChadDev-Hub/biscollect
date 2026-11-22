@@ -1,9 +1,4 @@
 
-export type TransformerType = {
-    id: number;
-    name: string; 
-}
-
 
 export type TransformerInstallation = {
     id?: number;
@@ -11,7 +6,7 @@ export type TransformerInstallation = {
     cuuid: string;
     task: "Transformer Installation";
     date: string;
-    pct_acc: number
+    pct_acc?: number
     transformer_type: number | string;
     use_type: "Sole"| "Distribution";
     phasing: string;
@@ -22,6 +17,7 @@ export type TransformerInstallation = {
     is_deleted?: boolean;
     datetime_deleted: string;
     image: File;
+    
     
     
 }

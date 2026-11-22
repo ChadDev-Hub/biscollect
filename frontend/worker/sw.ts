@@ -129,6 +129,10 @@ self.addEventListener("install", (event) => {
           url: `${BASE_URL}/v1/dt/type`,
           cacheName: "gis-data-transformer",
         },
+        {
+          url: `${BASE_URL}/v1/construction/attendance_status`,
+          cacheName: "attendance-status",
+        }
       ];
 
       for (const dataset of datasets) {

@@ -1,5 +1,8 @@
 
-
+export type AttendanceStatus = {
+    id: number;
+    status: string;
+}
 
 export type ConstructionType = {
     id?: number;
@@ -51,6 +54,6 @@ export type LineConstructionType = {
  datetime_synced?: string;
  is_deleted?: boolean;
  datetime_deleted?: string;
- pct_acc: number;
+ pct_acc?: number;
 }
 

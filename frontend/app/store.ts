@@ -5,13 +5,16 @@ import constructionTaskSlice from '@/app/menu/construction/project/components/co
 import navigationSlice from './common/slice/navigationSlice';
 import ChangeMeterSlice from '@/app/menu/change-meter/components/changeMeterSlice';
 import NewConnectionSlice from './menu/new-connection/components/newConnectionSlice';
+import ManPowerStatusSlice from './menu/construction/personels/components/personelSlice';
+
 export const store  = configureStore({
     reducer: {
         construction: constructionSlice,
         constructionTask: constructionTaskSlice,
         navigation: navigationSlice,
         changeMeter: ChangeMeterSlice,
-        newConnection: NewConnectionSlice
+        newConnection: NewConnectionSlice,
+        manPower: ManPowerStatusSlice,
     },
     middleware: (getDefaultMiddleware) => 
         getDefaultMiddleware({

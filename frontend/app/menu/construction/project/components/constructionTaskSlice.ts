@@ -1,11 +1,11 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type { LineConstructionType } from "@/types/construction";
-import type { ConductorName } from "@/types/conductor-wire";
+import type { Select} from "@/types/select-type";
 import { GetConductorName, GetNeutralName } from "@/lib/actions/conductor";
 import { getDB } from "@/lib/db";
 import { GetTransformerType } from '@/lib/actions/transformer';
-import type {TransformerType, TransformerInstallation} from "@/types/transformer";
+import type {TransformerInstallation} from "@/types/transformer";
 import { DeleteRecordType } from '@/types/delete';
 
 
@@ -68,7 +68,7 @@ export const fetchConstructionTask = createAsyncThunk<
 //  LINE CONSTRUCTION ----------------------------------------------------------
 
 
-export const fetchConductorData = createAsyncThunk<ConductorName[], void>(
+export const fetchConductorData = createAsyncThunk<Select[], void>(
   "constructionTask/fetchConductorData",
   async () => {
     try {
@@ -80,7 +80,7 @@ export const fetchConductorData = createAsyncThunk<ConductorName[], void>(
   },
 );
 
-export const fetchNeutralData = createAsyncThunk<ConductorName[], void>(
+export const fetchNeutralData = createAsyncThunk<Select[], void>(
   "constructionTask/fetchNeutralData",
   async () => {
     try {
@@ -187,7 +187,7 @@ export const deleteConstructionLineDetail = createAsyncThunk<
 
 
 // =================================== TRANSFORMER =====================================
-export const fetchTransformerType = createAsyncThunk<TransformerType[], void, { rejectValue: string }>(
+export const fetchTransformerType = createAsyncThunk<Select[], void, { rejectValue: string }>(
   "constructionTask/fetchTransformerType",
   async () => {
     try {
@@ -305,9 +305,9 @@ type ConstructionTaskType = (
 
 type ConstructionTaskState = {
   construction_task: ConstructionTaskType;
-  conductor: ConductorName[] | [];
-  neutral: ConductorName[] | [];
-  transformer_type: TransformerType[] | [];
+  conductor: Select[] | [];
+  neutral: Select[] | [];
+  transformer_type: Select[] | [];
   error: string;
   loading: boolean;
 };
@@ -354,7 +354,7 @@ export const constructionTaskSlice = createSlice({
       // CONDUCTOR DATA
       .addCase(
         fetchConductorData.fulfilled,
-        (state, action: PayloadAction<ConductorName[]>) => {
+        (state, action: PayloadAction<Select[]>) => {
           state.conductor = action.payload;
           state.error = "";
           state.loading = false;
@@ -372,7 +372,7 @@ export const constructionTaskSlice = createSlice({
       // NEUTRAL DATA
       .addCase(
         fetchNeutralData.fulfilled,
-        (state, action: PayloadAction<ConductorName[]>) => {
+        (state, action: PayloadAction<Select[]>) => {
           state.neutral = action.payload;
           state.error = "";
           state.loading = false;

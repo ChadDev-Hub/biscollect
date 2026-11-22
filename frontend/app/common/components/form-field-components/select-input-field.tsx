@@ -1,13 +1,13 @@
 "use client";
 import { UseFormRegister, FieldPath, FieldValues } from "react-hook-form";
-import { ConductorName } from "../../../../types/conductor-wire";
+import { Select } from "../../../../types/select-type";
 import { LucideIcon } from "lucide-react";
 type Props<T extends FieldValues> = {
   name: FieldPath<T>;
   register: UseFormRegister<T>;
   label: string;
   required: boolean;
-  options: string[] | ConductorName[];
+  options: string[] | Select[];
   error?: string;
   disabled?: boolean;
   valueasNumber?: boolean;
