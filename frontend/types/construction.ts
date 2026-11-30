@@ -28,8 +28,9 @@ export type VehicleReport = {
     uuid: string;
     cuuid: string;
     vehicle_name: string;
-    mileage_start: string;
-    mileage_end: string;
+    mileage_start: number;
+    mileage_end: number;
+    total_mileage?: number;
 }
 
 

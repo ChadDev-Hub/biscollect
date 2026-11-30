@@ -6,6 +6,7 @@ import navigationSlice from './common/slice/navigationSlice';
 import ChangeMeterSlice from '@/app/menu/change-meter/components/changeMeterSlice';
 import NewConnectionSlice from './menu/new-connection/components/newConnectionSlice';
 import ManPowerStatusSlice from './menu/construction/personels/components/personelSlice';
+import VehicleSlice from '@/app/menu/construction/vehicle/components/vehicleSlice';
 
 export const store  = configureStore({
     reducer: {
@@ -15,6 +16,7 @@ export const store  = configureStore({
         changeMeter: ChangeMeterSlice,
         newConnection: NewConnectionSlice,
         manPower: ManPowerStatusSlice,
+        vehicleReport: VehicleSlice
     },
     middleware: (getDefaultMiddleware) => 
         getDefaultMiddleware({
@@ -24,13 +26,14 @@ export const store  = configureStore({
                     'constructionTask/fetchLineConstructions',
                     'constructionTask/addLineConstruction',
                     'lineConstructionDetail/fetchDetail',
+                    'vehicleReport/fetchData',
                 ],
                 ignoredPaths: [
                     'constructionTask.construction_task',
-
                     'lineconstructionDetail.data',
                     'changeMeter.data',
                     'newConnection.data',
+                    'vehicleReport.data',
                     
                 ],
                 ignoredActionPaths: [

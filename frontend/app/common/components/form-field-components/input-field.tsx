@@ -7,10 +7,11 @@ import {
   SetFieldValue,
   Path,
   PathValue,
+  RegisterOptions,
 } from "react-hook-form";
 import { LucideIcon } from "lucide-react";
 import { Feature } from "@/types/geojson";
-import { Dispatch, SetStateAction} from "react";
+import { Dispatch, SetStateAction } from "react";
 type Props<T extends FieldValues> = {
   name: FieldPath<T>;
   register: UseFormRegister<T>;
@@ -32,6 +33,7 @@ type Props<T extends FieldValues> = {
   setConsumerOption?: Dispatch<SetStateAction<Feature[] | []>>;
   hidden?: boolean;
   setValue?: SetFieldValue<T>;
+  valueAsNumber?: boolean;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
 };
 
@@ -55,12 +57,9 @@ const InputField = <T extends FieldValues>({
   consumerLisOption,
   setConsumerOption,
   onChange,
+  valueAsNumber,
 }: Props<T>) => {
- 
-
-
   const handleSelectedConsumter = (feature: Feature) => {
-    
     if (!setValue) return;
 
     setValue(
@@ -104,6 +103,37 @@ const InputField = <T extends FieldValues>({
     );
     setConsumerOption?.([]);
   };
+
+  // VALIDATION OPTIONS
+  const validationOption: RegisterOptions<T> = valueAsNumber
+    ? {
+        valueAsNumber: valueAsNumber,
+        required: {
+          value: required,
+          message: `${label} is Required`,
+        },
+      }
+    : {
+        required: { value: required, message: `${label} is Required` },
+        ...(minLength && {
+          minLength: {
+            value: minLength,
+            message: `${label} must be at least ${minLength} characters long`,
+          },
+        }),
+        ...(maxLength && {
+          maxLength: {
+            value: maxLength,
+            message: `${label} must be at most ${maxLength} characters long`,
+          },
+        }),
+        ...(pattern && {
+          pattern: {
+            value: pattern,
+            message: `${patternMessage}`,
+          },
+        }),
+      };
   return (
     <fieldset
       className={`w-full fieldset  flex flex-col  gap-2 ${maxStep === step ? "block" : "hidden"}`}
@@ -121,38 +151,22 @@ const InputField = <T extends FieldValues>({
           </div>
 
           <input
-        
             disabled={isDisabled}
             hidden={hidden}
             {...register(name, {
-              required: { value: required, message: `${label} is Required` },
+              ...validationOption,
               onChange: onChange,
-              ...(minLength && {
-                minLength: {
-                  value: minLength,
-                  message: `${label} must be at least ${minLength} characters long`,
-                },
-              }),
-              ...(maxLength && {
-                maxLength: {
-                  value: maxLength,
-                  message: `${label} must be at most ${maxLength} characters long`,
-                },
-              }),
-              ...(pattern && {
-                pattern: {
-                  value: pattern,
-                  message: `${patternMessage}`,
-                },
-              }),
             })}
             type={inputType || "text"}
             className="grow "
           />
         </label>
 
-        {consumerLisOption && consumerLisOption.length > 0  && (
-          <ul id={`${name}-options`} className="absolute rounded list list-sm top-full mt-3 left-0 border border-slate-400/55  shadow-2xl max-h-64 z-99999 w-full overflow-y-auto bg-base-300 ">
+        {consumerLisOption && consumerLisOption.length > 0 && (
+          <ul
+            id={`${name}-options`}
+            className="absolute rounded list list-sm top-full mt-3 left-0 border border-slate-400/55  shadow-2xl max-h-64 z-99999 w-full overflow-y-auto bg-base-300 "
+          >
             {consumerLisOption.map((item: Feature, index: number) => (
               <li
                 onClick={() => handleSelectedConsumter(item)}

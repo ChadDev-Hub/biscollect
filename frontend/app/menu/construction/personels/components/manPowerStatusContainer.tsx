@@ -36,7 +36,7 @@ const ManPowerStatusContainer = () => {
     loading={loading ?? false}
     data={manPower}/>
     <div className="overflow-x-auto w-full h-screen max-w-6xl">
-      <table className="table table-md text-sm">
+      <table className="table table-xs text-sm">
       <thead>
         <tr className="bg-base-200/70 text-xs uppercase tracking-wider text-base-content/60">
           {tableColumn.map((col, idx) => (
@@ -48,13 +48,13 @@ const ManPowerStatusContainer = () => {
       </thead>
 
       <tbody>
-        {manPower.map((item) => (
+        {manPower.map((item, idx:number) => (
           <tr
             key={item.id}
             className="border-b border-base-200 transition-colors hover:bg-base-200/40"
           >
             <th className="font-medium text-base-content/60">
-              {item.id}
+              {idx + 1}
             </th>
 
             <td>

@@ -8,7 +8,7 @@ export function getDB() {
   }
 
   if (!dbPromise) {
-    dbPromise = openDB("biscollect", 7, {
+    dbPromise = openDB("biscollect", 8, {
       upgrade(db, oldVersion, newVersion, tx) {
         if (oldVersion < 1) {
           if (!db.objectStoreNames.contains("new_connections")) {
@@ -96,6 +96,19 @@ export function getDB() {
               autoIncrement: true
             })
             store.createIndex("cuuid", "cuuid", {unique: false})
+          }
+        };
+        
+        // UPGRADE TO VERSION 8
+        if (oldVersion < 8) {
+          console.log("Upgrading to version 8")
+          if(!db.objectStoreNames.contains("vehicle_report")){
+            const store = db.createObjectStore("vehicle_report",{
+              keyPath:"id",
+              autoIncrement: true 
+            });
+            
+            store.createIndex("cuuid", "cuuid", {unique: false })
           }
         }
       },
