@@ -8,7 +8,7 @@ export function getDB() {
   }
 
   if (!dbPromise) {
-    dbPromise = openDB("biscollect", 8, {
+    dbPromise = openDB("biscollect", 9, {
       upgrade(db, oldVersion, newVersion, tx) {
         if (oldVersion < 1) {
           if (!db.objectStoreNames.contains("new_connections")) {
@@ -60,59 +60,73 @@ export function getDB() {
             store.createIndex("uuid", "uuid", { unique: true });
           }
         }
-        if (oldVersion < 5){ 
-          if (!db.objectStoreNames.contains("constructions")){
-            const store = db.createObjectStore("constructions",{
+        if (oldVersion < 5) {
+          if (!db.objectStoreNames.contains("constructions")) {
+            const store = db.createObjectStore("constructions", {
               keyPath: "id",
-              autoIncrement: true
+              autoIncrement: true,
             });
             store.createIndex("uuid", "uuid", { unique: true });
           }
         }
         // CREATE INDEX WHEN VERSION CHANGES
-        if (oldVersion < 6){
+        if (oldVersion < 6) {
           // CREATE INDEX FOR LINE CONSTRUCTION
-          if(db.objectStoreNames.contains("line_constructions")){
-            
-            const store = tx.objectStore("line_constructions")
-            if (!store.indexNames.contains("cuuid")){
+          if (db.objectStoreNames.contains("line_constructions")) {
+            const store = tx.objectStore("line_constructions");
+            if (!store.indexNames.contains("cuuid")) {
               store.createIndex("cuuid", "cuuid", { unique: false });
             }
           }
           // TRANSFORMER CONSTRUCTION
-          if(db.objectStoreNames.contains("transformer_constructions")){
-            const store = tx.objectStore("transformer_constructions")
-            if (!store.indexNames.contains("cuuid")){
+          if (db.objectStoreNames.contains("transformer_constructions")) {
+            const store = tx.objectStore("transformer_constructions");
+            if (!store.indexNames.contains("cuuid")) {
               store.createIndex("cuuid", "cuuid", { unique: false });
             }
           }
         }
 
-
-        if (oldVersion < 7){
-          if (!db.objectStoreNames.contains("manpower_status")){
-            const store = db.createObjectStore("manpower_status",{
+        if (oldVersion < 7) {
+          if (!db.objectStoreNames.contains("manpower_status")) {
+            const store = db.createObjectStore("manpower_status", {
               keyPath: "id",
-              autoIncrement: true
-            })
-            store.createIndex("cuuid", "cuuid", {unique: false})
+              autoIncrement: true,
+            });
+            store.createIndex("cuuid", "cuuid", { unique: false });
+          }
+        }
+
+        // UPGRADE TO VERSION 8
+        if (oldVersion < 8) {
+          console.log("Upgrading to version 8");
+          if (!db.objectStoreNames.contains("vehicle_report")) {
+            const store = db.createObjectStore("vehicle_report", {
+              keyPath: "id",
+              autoIncrement: true,
+            });
+
+            store.createIndex("cuuid", "cuuid", { unique: false });
+          }
+        }
+
+        // UPGRADE TO VERSION 9
+        if (oldVersion < 9) {
+          console.log("Upgrading to version 9");
+          if (db.objectStoreNames.contains("vehicle_report")) {
+            const store = tx.objectStore("vehicle_report");
+            store.createIndex("uuid", "uuid", { unique: true });
           }
         };
         
-        // UPGRADE TO VERSION 8
-        if (oldVersion < 8) {
-          console.log("Upgrading to version 8")
-          if(!db.objectStoreNames.contains("vehicle_report")){
-            const store = db.createObjectStore("vehicle_report",{
-              keyPath:"id",
-              autoIncrement: true 
-            });
-            
-            store.createIndex("cuuid", "cuuid", {unique: false })
+        if (oldVersion < 9){ 
+          console.log("Upgrading to version 9")
+          if(db.objectStoreNames.contains("manpower_status")){
+            const store = tx.objectStore("manpower_status");
+            store.createIndex("uuid", "uuid", { unique: true });
           }
         }
       },
-      
     });
   }
 

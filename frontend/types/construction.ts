@@ -12,6 +12,8 @@ export type ConstructionType = {
     date: string;
     is_synced?: boolean;
     is_deleted?: boolean;
+    datetime_deleted?: string;
+    datetime_synced?: string;
     
 }
 export type ManPowerStatus = {
@@ -21,6 +23,11 @@ export type ManPowerStatus = {
     assigned_personnel: string;
     attendance_status?: string | number;
     reason_of_absence?: string;
+    is_deleted?:boolean;
+    is_synced?: boolean;
+    datetime_deleted?: string;
+    datetime_synced?: string;
+
 }
 
 export type VehicleReport = {
@@ -31,6 +38,11 @@ export type VehicleReport = {
     mileage_start: number;
     mileage_end: number;
     total_mileage?: number;
+    is_synced?: boolean;
+    datetime_synced?: string;
+    is_deleted?: boolean;
+    datetime_deleted?: boolean;
+
 }
 
 

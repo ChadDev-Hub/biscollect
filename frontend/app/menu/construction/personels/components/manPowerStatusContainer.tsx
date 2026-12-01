@@ -36,9 +36,9 @@ const ManPowerStatusContainer = () => {
     loading={loading ?? false}
     data={manPower}/>
     <div className="overflow-x-auto w-full h-screen max-w-6xl">
-      <table className="table table-xs text-sm">
+      <table className="table table-xs text-sm  table-pin-rows bg-none rounded-box overflow-clip">
       <thead>
-        <tr className="bg-base-200/70 text-xs uppercase tracking-wider text-base-content/60">
+        <tr className=" text-xs uppercase tracking-wider text-base-content/60 ">
           {tableColumn.map((col, idx) => (
             <th key={idx} className="font-semibold">
               {col}

@@ -2,10 +2,10 @@
 
 import React, { useEffect } from "react";
 import { useAppSelector, useAppDispatch } from "@/app/hooks";
-
-import { ClipboardList, TruckElectric } from "lucide-react";
+import { ClipboardList} from "lucide-react";
 import { fetchVehicleReport } from "./vehicleSlice";
 import { useSearchParams } from "next/navigation";
+import TableRow from './tableRow';
 
 const VehicleReportTable = () => {
   const { data, loading } = useAppSelector((state) => state.vehicleReport);
@@ -19,6 +19,7 @@ const VehicleReportTable = () => {
     "Mileage Start",
     "Mileage End",
     "Total Mileage",
+    "Edit"
   ];
   useEffect(() => {
     if (cuuid) {
@@ -29,7 +30,7 @@ const VehicleReportTable = () => {
   // FETCH INITIAL DATA
   return (
     <div className="overflow-x-auto h-screen w-full max-w-6xl">
-      <table className="table table-xs text-sm  table-pin-rows bg-none">
+      <table className="table table-xs text-sm  table-pin-rows bg-none rounded-box overflow-clip">
         <thead>
           <tr className=" text-xs uppercase tracking-wider text-base-content/60 ">
             {columns.map((col, idx) => (
@@ -41,38 +42,12 @@ const VehicleReportTable = () => {
         </thead>
 
         <tbody className="border border-gray-50 text-center">
-          {data.map((item) => (
-            <tr
-              key={item.id}
-              className="border bg-base-200  transition-colors hover:bg-base-200/40"
-            >
-              <th className="font-medium text-base-content/60 ">
-                <div>{item.id}</div>
-              </th>
-              {/* Vehicle Name  */}
-              <td className="flex gap-2 items-center ">
-                <div className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-primary ">
-                  <TruckElectric size={16} />
-                </div>
-                <span  className="font-medium">{item.vehicle_name}</span>
-              </td>
-
-              {/* MILEAGE START */}
-              <td>
-                <div>{item.mileage_start}</div>
-              </td>
-
-              {/* MILEAGE END */}
-
-              <td>
-                <div>{item.mileage_end}</div>
-              </td>
-
-              {/* TOTAL MILEAGE */}
-              <td>
-                <div>{item.total_mileage}</div>
-              </td>
-            </tr>
+          {data.map((item, idx:number) => (
+              <TableRow
+              key={idx}
+              idx={idx}
+              item={item}
+              />
           ))}
 
           {data.length === 0 && (

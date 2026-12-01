@@ -55,6 +55,8 @@ const PersonelForm = () => {
     const manPowerData: ManPowerStatus = {
       ...data,
       uuid: crypto.randomUUID(),
+      is_synced: false,
+      is_deleted: false
     };
     dispatch(addManPowerStatus(manPowerData));
   };
