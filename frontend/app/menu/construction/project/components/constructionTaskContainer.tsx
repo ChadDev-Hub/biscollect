@@ -58,8 +58,6 @@ const ConstructionTaskContainer = () => {
                       onClick={() => {
                         dispatch(deleteConstructionLineDetail({
                           uuid: entry.uuid,
-                          datetime_deleted : new Date().toISOString(),
-                          is_deleted : true
                         }));
                       }}
                     />
@@ -72,8 +70,6 @@ const ConstructionTaskContainer = () => {
                     onClick={() => {
                       dispatch(deleteTransformer({
                         uuid: entry.uuid,
-                        datetime_deleted : new Date().toISOString(),
-                        is_deleted : true
                       }));
                     }}
                   />

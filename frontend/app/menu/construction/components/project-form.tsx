@@ -4,7 +4,7 @@ import { useForm, SubmitHandler } from "react-hook-form";
 import type { ConstructionType } from "@/types/construction";
 import InputField from "@/app/common/components/form-field-components/input-field";
 import { Calendar, NotepadText, Workflow } from "lucide-react";
-import {addConstruction, addConstructionActivity} from "./construction-slice";
+import { addConstructionActivity} from "./construction-slice";
 import { useAppDispatch } from '../../../hooks';
 import { useAddProjectModal } from '../../../common/components/buttons/add-project';
 
@@ -27,7 +27,6 @@ const ProjectForm = () => {
       ...data,
       uuid,
     };
-    dispatch(addConstruction(formData));
     dispatch(addConstructionActivity(formData));
     reset();
     handleClose();

@@ -6,9 +6,10 @@ import { useAppDispatch } from "@/app/hooks";
 import { pushUrl } from "@/app/common/slice/navigationSlice";
 import { usePathname } from "next/navigation";
 import { ArrowRightIcon, TruckIcon, HardHat,CalendarDays,  CloudCheck, CloudAlert } from "lucide-react";
+import DeleteRecord from '@/app/common/components/buttons/delete';
+import { deleteConstructionActivity } from './construction-slice';
 
 type Props = {
-  
   data: ConstructionType;
 };
 
@@ -18,14 +19,23 @@ const ConstructionCard = ({ data}: Props) => {
   const handleClick = () => {
     dispatch(pushUrl(currentPath));
   };
-
+  const handleDelete = () => {
+    if (!data.uuid) {
+      console.log("No UUID ")
+      return
+    };
+    dispatch(deleteConstructionActivity({
+      uuid:data.uuid
+    }))
+  }
   return (
     <div
-      className="card w-full min-w-xs hover:shadow-2xl 
+      className="card relative w-full min-w-xs hover:shadow-2xl 
       active:shadow-2xl active:border-primary 
       focus-within:shadow-2xl focus-within:border-primary
       max-w-md  p-4 bg-base-100 shadow-md border border-base-200 hover:border-primary transition-all duration-300 "
     >
+      <DeleteRecord iconOnly className="absolute btn-xs right-2 top-2 btn-circle p-1 hover:ring active:ring tooltip tooltip-left tooltip-accent" onClick={handleDelete}/>
       <div className="card-body rounded-box p-5 gap-4">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
@@ -63,6 +73,7 @@ const ConstructionCard = ({ data}: Props) => {
               <CloudAlert size={15} />
             </span>
           )}
+          
         </div>
 
         <div className="flex items-center gap-2 text-xs text-base-content/50">
@@ -74,6 +85,7 @@ const ConstructionCard = ({ data}: Props) => {
               day: "numeric",
             })}
           </time>
+          
         </div>
 
         {/* Description */}
@@ -118,6 +130,8 @@ const ConstructionCard = ({ data}: Props) => {
               <ArrowRightIcon size={15} />
             </span>
           </Link>
+
+          
         </div>
       </div>
     </div>

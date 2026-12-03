@@ -6,7 +6,7 @@ export type AttendanceStatus = {
 
 export type ConstructionType = {
     id?: number;
-    uuid?: string;
+    uuid: string;
     activity: string;
     description: string;
     date: string;

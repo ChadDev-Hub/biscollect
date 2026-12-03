@@ -13,11 +13,12 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { PhasingOptions } from '@/lib/phasing';
 import CoordinatesField from "@/app/common/components/form-field-components/coordinates-field";
 import { useSearchParams } from 'next/navigation';
+import SubmitCompletion from "@/app/common/components/submit-completion";
+import { popUrl } from '@/app/common/slice/navigationSlice';
 
 
 const EntryForm = () => {
   const transformerType = useAppSelector((state) => state.constructionTask.transformer_type);
-  const [step, setStep] = useState(0);
   const [success, setSuccess] = useState(false);
   const  {register,formState:{isValid, errors},control, setValue, handleSubmit, reset} = useForm<TransformerInstallation>(
     {
@@ -46,7 +47,15 @@ const EntryForm = () => {
     name: "phasing",
   })
 
+  const returnPath = useAppSelector((state) => state.navigation.history.at(-1));
+   const handleCompletionReturn = () => {
+    dispatch(popUrl());
+  }
 
+  const handleNewEntry = () => {
+    setSuccess(false);
+    reset();
+  };
   const onSubmit:SubmitHandler<TransformerInstallation> = async (data) => {
     try {
       const newData: TransformerInstallation = {
@@ -68,6 +77,8 @@ const EntryForm = () => {
       onSubmit={handleSubmit(onSubmit)}
       className="flex   flex-col p-4 gap-4 bg-base-200 card w-full max-w-lg shadow-md"
     >
+    {success ? <SubmitCompletion onNewEntry={handleNewEntry} returnPath={returnPath ?? "/menu"} onClick={handleCompletionReturn}/> :
+    <>
       <InputField
         register={register}
         name="date"
@@ -120,6 +131,10 @@ const EntryForm = () => {
         control={control} error={errors.image?.message}
         /> 
       <FormButton isValid={isValid} />
+    
+    </>
+    }
+      
     </form>
   );
 };

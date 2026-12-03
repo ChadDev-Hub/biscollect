@@ -117,7 +117,7 @@ const LineConstrucitonEntryForm = () => {
       </div>
       {success ? (
         <SubmitCompletion
-          returnPath={returnPath ?? "/"}
+          returnPath={returnPath ?? "/menu"}
           onNewEntry={handleNewEntry}
           onClick={handleCompletionReturn}
         />

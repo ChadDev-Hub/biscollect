@@ -3,11 +3,12 @@
 import React from "react";
 import type { TransformerInstallation } from "@/types/transformer";
 import Link from "next/link";
-
-import { usePathname } from 'next/navigation';
-import { useSearchParams } from 'next/navigation';
-import { useAppDispatch } from '@/app/hooks';
+import { usePathname } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useAppDispatch } from "@/app/hooks";
 import { pushUrl } from "@/app/common/slice/navigationSlice";
+import RangeField from "@/app/common/components/form-field-components/range-field";
+import { updateTransformerInstallationPctAcc } from "../../../components/constructionTaskSlice";
 import {
   CarBattery,
   CalendarDays,
@@ -29,7 +30,14 @@ const TransformerInstallationCard = ({ data, children }: Props) => {
     const url = `${pathname}?${searchParams.toString()}`;
     dispatch(pushUrl(url));
   };
-
+  const handlePctUpdate = (value: number) => {
+    dispatch(
+      updateTransformerInstallationPctAcc({
+        uuid: data.uuid,
+        pct_acc: value,
+      }),
+    );
+  };
   return (
     <div
       className="
@@ -112,14 +120,28 @@ const TransformerInstallationCard = ({ data, children }: Props) => {
               <Zap className="w-5 h-5" />
             </div>
             <div className="flex-1 flex flex-col">
-              <label className="text-[10px] label font-bold">Transformer Type</label>
+              <label className="text-[10px] label font-bold">
+                Transformer Type
+              </label>
               <p className="text-xs italic">{data.transformer_type}</p>
             </div>
           </div>
         </div>
 
         <div className="divider my-1 opacity-60"></div>
-
+        <div >
+          <label className="w-full flex justify-between">
+            <span>Percent Accomplished</span>
+            <span>{`${data.pct_acc ?? 0}%`}</span>
+          </label>
+          <RangeField
+            className="w-full range-xs"
+            min={0}
+            max={100}
+            value={data.pct_acc ?? 0}
+            onChange={handlePctUpdate}
+          />
+        </div>
         <div className="card-actions justify-end">
           {children}
           <Link

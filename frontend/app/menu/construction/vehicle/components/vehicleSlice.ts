@@ -71,6 +71,25 @@ export const deleteVehicleReport = createAsyncThunk<string, string, {rejectValue
   }
 )
 
+export const deleteAllVehicleReport = createAsyncThunk<void, string, {rejectValue:string}> (
+  "vehicleReport/deleteAll",
+  async (cuuid:string, {rejectWithValue}) => {
+    try {
+        const db = await getDB()
+        const transaction = db.transaction("vehicle_report", "readwrite")
+        const store = transaction.objectStore("vehicle_report")
+        const index = store.index("cuuid")
+        const results:VehicleReport[] = await index.getAll(cuuid)
+        results.forEach((item)=>{
+          if(item.id) store.delete(item.id)
+        })
+        await transaction.done
+    } catch (error) {
+        throw rejectWithValue(String(error))
+    }
+  }
+)
+
 type SliceType = {
   data: VehicleReport[];
   loading: boolean;

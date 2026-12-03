@@ -1,13 +1,15 @@
 "use client";
 import { useRef } from "react";
 import {useAlert }from "../alert";
-
+import {Delete} from "lucide-react"
 
 type Props = {
  onClick: () => void
+ iconOnly?:boolean
+ className?: string;
 };
 
-const DeleteRecord = ({onClick}: Props) => {
+const DeleteRecord = ({onClick, iconOnly, className}: Props) => {
   const modalRef = useRef<HTMLDialogElement>(null);
   const handleClose = () => modalRef.current?.close();
   const handleOpend = () => modalRef.current?.showModal();
@@ -20,8 +22,8 @@ const DeleteRecord = ({onClick}: Props) => {
   }
   return (
     <>
-      <button onClick={handleOpend} className="btn btn-error btn-sm">
-        Delete Record
+      <button data-tip="Delete Record" onClick={handleOpend} className={`btn btn-error ${className ? className : "btn-sm"}`}>
+        {iconOnly ? <Delete/> : "Delete Record"}
       </button>
       <dialog className="modal" ref={modalRef}>
         <div className="modal-box">

@@ -2,6 +2,11 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type { ConstructionType } from "@/types/construction";
 import { getDB } from "../../../../lib/db";
+import { deleteAllConstructionTask } from '../project/components/constructionTaskSlice';
+import { DeleteRecordType } from '@/types/delete';
+import { deleteAllManPowerStatus } from '../personels/components/personelSlice';
+import { deleteAllVehicleReport } from '../vehicle/components/vehicleSlice';
+
 
 export const fetchConstruction = createAsyncThunk<ConstructionType[], void>(
   "construction/fetchConstruction",
@@ -16,7 +21,7 @@ export const fetchConstruction = createAsyncThunk<ConstructionType[], void>(
   },
 );
 
-export const addConstructionActivity = createAsyncThunk<void, ConstructionType>(
+export const addConstructionActivity = createAsyncThunk<ConstructionType, ConstructionType>(
   "construction/addConstructionActivity",
   async (data: ConstructionType, { rejectWithValue }) => {
     try {
@@ -24,12 +29,41 @@ export const addConstructionActivity = createAsyncThunk<void, ConstructionType>(
       const transaction = db.transaction("constructions", "readwrite");
       const store = transaction.objectStore("constructions");
       await store.add(data);
+      const index = store.index("uuid")
+      const result:ConstructionType = await index.get(data.uuid)
       await transaction.done;
+      return result
     } catch (error) {
-      if (error) return rejectWithValue("Error adding construction activity");
+      throw rejectWithValue(String(error));
+
     }
   },
 );
+
+export const deleteConstructionActivity = createAsyncThunk<DeleteRecordType, DeleteRecordType> (
+  "construction/deleteConstructionActivity",
+  async(data:DeleteRecordType, {rejectWithValue, dispatch})=>{
+    try {
+        const db = await getDB();
+       
+        const transaction = db.transaction("constructions", "readwrite")
+        const store = transaction.objectStore("constructions")
+        const index = store.index("uuid")
+        const result:ConstructionType = await index.get(data.uuid)
+        
+        if(result.uuid && result.id) {
+          store.delete(result.id)}
+        await transaction.done
+        if(result.uuid) 
+          dispatch(deleteAllConstructionTask(result.uuid));
+          dispatch(deleteAllManPowerStatus(result.uuid));
+          dispatch(deleteAllVehicleReport(result.uuid))
+        return data
+    } catch (error) {
+      throw rejectWithValue(String(error))
+    }
+  }
+)
 
 type ConstructionState = {
   data: ConstructionType[];
@@ -47,13 +81,6 @@ export const constructionSlice = createSlice({
   name: "construction",
   initialState,
   reducers: {
-    addConstruction: (state, action: PayloadAction<ConstructionType>) => {
-      const maxId = Math.max(...state.data.map((item) => item.id || 0), 0);
-      action.payload.id = maxId + 1;
-      action.payload.is_deleted = false;
-      action.payload.is_synced = false;
-      state.data = [action.payload, ...state.data];
-    },
   },
   extraReducers: (builder) => {
     builder
@@ -71,8 +98,9 @@ export const constructionSlice = createSlice({
         state.loading = false;
         state.error = "Error fetching construction";
       })
-      .addCase(addConstructionActivity.fulfilled, (state) => {
+      .addCase(addConstructionActivity.fulfilled, (state,action) => {
         state.loading = false;
+        state.data = [ action.payload, ...state.data]
         state.error = null;
       })
       .addCase(addConstructionActivity.pending, (state) => {
@@ -83,8 +111,16 @@ export const constructionSlice = createSlice({
         state.loading = false;
         if (error) state.error = "Error adding construction activity";
       });
+    // DELETE CONSTRUCTIONS DATA
+    builder
+    .addCase(deleteConstructionActivity.fulfilled, (state, action)=>{
+      state.data = state.data.filter((item)=> item.uuid !== action.payload.uuid)
+    })
+    .addCase(deleteConstructionActivity.rejected, (state, action)=>{
+      state.error = action.error.message ?? "Error Deleting Construction Activity"
+    })
   },
 });
 
-export const { addConstruction } = constructionSlice.actions;
+export const { } = constructionSlice.actions;
 export default constructionSlice.reducer;
