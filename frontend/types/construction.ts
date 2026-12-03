@@ -42,7 +42,6 @@ export type VehicleReport = {
     datetime_synced?: string;
     is_deleted?: boolean;
     datetime_deleted?: boolean;
-
 }
 
 

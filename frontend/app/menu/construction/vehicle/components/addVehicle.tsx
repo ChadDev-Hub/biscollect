@@ -57,40 +57,44 @@ const AddVehicle = ({ isEditing, defaultValues }: Props) => {
       total_mileage: data.mileage_end - data.mileage_start,
     };
     if (!isEditing) {
-        await dispatch(addVehicleReport(validatedData)).unwrap()
-    }else {
-        await dispatch(editVehicleReport(validatedData)).unwrap() };
-    
+      await dispatch(addVehicleReport(validatedData)).unwrap();
+    } else {
+      console.log("Validated Data", validatedData)
+      await dispatch(editVehicleReport(validatedData)).unwrap();
+    }
   };
 
-//   RESET FORM WITH DEFAULT VALUES
-  useEffect(()=>{
+  //   RESET FORM WITH DEFAULT VALUES
+  useEffect(() => {
     if (isEditing) reset(defaultValues);
-  }, [isEditing, defaultValues, reset])
+  }, [isEditing, defaultValues, reset]);
 
   // CLOSE MODAL EFFECT
   useEffect(() => {
     if (isSubmitSuccessful) {
       handleCloseModal();
-      showAlert("Vehicle Report Added Successfully", "success");
+      if (isEditing) {
+        showAlert("Vehicle Report Updated Successfully", "success");
+      } else {
+        showAlert("Vehicle Report Added Successfully", "success");
+      }
       reset();
     }
-  }, [isSubmitSuccessful, showAlert, reset]);
+  }, [isSubmitSuccessful, showAlert, reset, isEditing]);
 
   return (
     <>
-      <button onClick={handleOpenModal} className={`btn btn-success ${isEditing && "btn-circle p-1 btn-sm hover:ring active:ring"}`}>
-        {isEditing ? (
-          
-            <Pencil/>
-         
-        ) : (
-          "Add VehicleReport"
-        )}
+      <button
+        onClick={handleOpenModal}
+        className={`btn btn-success ${isEditing && "btn-circle btn-xs p-1 hover:ring active:ring"}`}
+      >
+        {isEditing ? <Pencil className="size-4" /> : "Add VehicleReport"}
       </button>
 
       <dialog ref={modalRef} className="modal">
         <form
+          
+          draggable
           onSubmit={handleSubmit(onSubmit)}
           className="modal-box space-y-4 relative"
         >
@@ -102,7 +106,9 @@ const AddVehicle = ({ isEditing, defaultValues }: Props) => {
           >
             <X />
           </button>
-          <h3 className="modal-title">Add Vehicle Report</h3>
+          <h3 className="modal-title">
+            {isEditing ? "Edit VehicleReport" : "Add VehicleReport"}
+          </h3>
 
           {/* VEHICLE NAME */}
           <InputField
@@ -137,9 +143,7 @@ const AddVehicle = ({ isEditing, defaultValues }: Props) => {
             valueAsNumber
           />
 
-
-        {/* SYNC INDICATION */}
-            
+          {/* SYNC INDICATION */}
 
           {/* SUBMIT BUTTON */}
           <button className="btn btn-primary btn-sm w-full">Submit</button>

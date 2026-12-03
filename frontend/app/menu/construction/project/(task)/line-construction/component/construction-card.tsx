@@ -14,6 +14,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useAppDispatch } from "@/app/hooks";
 import { pushUrl } from "@/app/common/slice/navigationSlice";
 import { LineConstructionType } from "@/types/construction";
+import RangeField from "@/app/common/components/form-field-components/range-field";
+import { updateLineConstructionPctAcc } from "../../../components/constructionTaskSlice";
 
 type Props = {
   children: React.ReactNode;
@@ -31,6 +33,7 @@ const ConstructionCardTask = ({
     datetime_synced,
     conductor,
     neutral,
+    pct_acc,
   },
 }: Props) => {
   const currentPath = usePathname();
@@ -40,8 +43,14 @@ const ConstructionCardTask = ({
   const handleNavigate = () => {
     dispatch(pushUrl(`${currentPath}?${params.toString()}`));
   };
-
-  
+  const handlePctAccomplished = (value: number) => {
+    dispatch(
+      updateLineConstructionPctAcc({
+        uuid: uuid,
+        pct_acc: value,
+      }),
+    );
+  };
   return (
     <div
       className="
@@ -130,12 +139,20 @@ const ConstructionCardTask = ({
           </div>
         </div>
 
-       
-
         <div className="divider my-1 opacity-60"></div>
         {/* PERCENT ACC  */}
         <div>
-        
+          <label className="flex w-full justify-between">
+            <span>Percent Accomplished</span>
+            <span>{`${pct_acc}%`}</span>
+          </label>
+          <RangeField
+            className="range-xs w-full"
+            min={0}
+            max={100}
+            value={pct_acc ?? undefined}
+            onChange={handlePctAccomplished}
+          />
         </div>
         {/* CARD ACTIONS */}
         <div className="card-actions justify-end">

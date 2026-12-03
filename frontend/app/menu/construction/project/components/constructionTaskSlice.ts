@@ -7,6 +7,7 @@ import { getDB } from "@/lib/db";
 import { GetTransformerType } from '@/lib/actions/transformer';
 import type {TransformerInstallation} from "@/types/transformer";
 import { DeleteRecordType } from '@/types/delete';
+import { DevBundlerService } from "next/dist/server/lib/dev-bundler-service";
 
 
 // FETCH CONSTRUCTION TASK 
@@ -182,6 +183,30 @@ export const deleteConstructionLineDetail = createAsyncThunk<
     }
   }
 )
+
+
+
+type  PctAcc =  {
+  uuid: string;
+  pct_acc?: number
+}
+export const updateLineConstructionPctAcc = createAsyncThunk<LineConstructionType, PctAcc, { rejectValue: string }>(
+  "constructionTask/updateLineConstructionPctAcc",
+  async (data, {rejectWithValue}) => {
+    try {
+        const db = await getDB();
+        const transaction = db.transaction("line_constructions", "readwrite");
+       const store = transaction.objectStore("line_constructions");
+        const index = store.index("uuid");
+        const storedData:LineConstructionType  = await index.get(data.uuid);
+        storedData.pct_acc = data.pct_acc;
+        await store.put(storedData);
+        await transaction.done;
+        return storedData;
+    } catch (error) { 
+      throw rejectWithValue(String(error))
+    }
+  })
 //  LINE CONSTRUCTION ----------------------------------------------------------
 
 
@@ -295,6 +320,8 @@ export const deleteTransformer = createAsyncThunk<
     }
   }
 )
+
+
 
 // =================================== TRANSFORMER =====================================
 
@@ -551,7 +578,17 @@ export const constructionTaskSlice = createSlice({
       .addCase(deleteTransformer.rejected, (state) => {
         state.loading = false;
         state.error = "Error deleting transformer";
-      })
+      });
+    builder
+    .addCase(updateLineConstructionPctAcc.fulfilled, (state, action)=> {
+      const item = state.construction_task.find((item)=> item.uuid === action.payload.uuid);
+      if(item) {
+        item.pct_acc = action.payload.pct_acc;
+      }
+    })
+    .addCase(updateLineConstructionPctAcc.rejected,(state, action)=>{
+      state.error  = action.error.message ?? "Error updating pct_acc";
+    })
   },
   
 });

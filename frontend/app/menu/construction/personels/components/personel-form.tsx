@@ -1,19 +1,28 @@
 "use client";
 
 import React, { useRef, useEffect } from "react";
-import { X, UserRoundPlus, User, NotebookPen } from "lucide-react";
+import { X, UserRoundPlus, User, NotebookPen, Pencil } from "lucide-react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { ManPowerStatus } from "@/types/construction";
 import InputField from "@/app/common/components/form-field-components/input-field";
 import SelectInputField from "@/app/common/components/form-field-components/select-input-field";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
-import { getAttendanceStatus, addManPowerStatus } from "./personelSlice";
+import {
+  getAttendanceStatus,
+  addManPowerStatus,
+  editManPowerStatus,
+} from "./personelSlice";
 import { Select } from "@/types/select-type";
 import TextAreaField from "@/app/common/components/form-field-components/text-area-field";
 import { useSearchParams } from "next/navigation";
 import { useAlert } from "@/app/common/components/alert";
 
-const PersonelForm = () => {
+type Props = {
+  isEditing?: boolean;
+  defaultValues?: ManPowerStatus;
+};
+
+const PersonelForm = ({ defaultValues, isEditing }: Props) => {
   const { showAlert } = useAlert();
   const dispatch = useAppDispatch();
   const attendanceStatus = useAppSelector((state) => state.manPower.attendance);
@@ -25,7 +34,7 @@ const PersonelForm = () => {
     register,
     handleSubmit,
     reset,
-    formState: { isSubmitSuccessful },
+    formState: { isSubmitSuccessful, errors },
   } = useForm<ManPowerStatus>({
     defaultValues: {
       cuuid: cuuid ?? "",
@@ -51,43 +60,70 @@ const PersonelForm = () => {
     fetchData();
   }, [dispatch]);
 
-  const onSubmit: SubmitHandler<ManPowerStatus> = (data) => {
+  const onSubmit: SubmitHandler<ManPowerStatus> = async (data) => {
     const manPowerData: ManPowerStatus = {
       ...data,
-      uuid: crypto.randomUUID(),
+      uuid: isEditing ? data.uuid : crypto.randomUUID(),
       is_synced: false,
-      is_deleted: false
+      is_deleted: false,
     };
-    dispatch(addManPowerStatus(manPowerData));
+    if (isEditing) {
+      await dispatch(editManPowerStatus(manPowerData)).unwrap();
+    } else {
+      await dispatch(addManPowerStatus(manPowerData)).unwrap();
+    }
   };
-  
+
+  useEffect(() => {
+    if (isEditing)
+      reset({
+        ...defaultValues,
+        attendance_status: attendanceStatus.find(
+          (item) => item.status === defaultValues?.attendance_status,
+        )?.id,
+      });
+  }, [defaultValues, isEditing, reset, attendanceStatus]);
+
   useEffect(() => {
     const submissionComplete = () => {
       if (isSubmitSuccessful) {
-        showAlert("Successfully Added Personnel", "success");
+        if (isEditing) {
+          showAlert("Successfully Updated Personnel", "success");
+        } else {
+          showAlert("Successfully Added Personnel", "success");
+        }
         handleCloseModal();
         reset();
       }
     };
     submissionComplete();
-  }, [isSubmitSuccessful, showAlert, reset]);
+  }, [isSubmitSuccessful, showAlert, reset, isEditing]);
 
   return (
     <>
       <button
         onClick={handleOpenModal}
-        className="btn btn-primary group btn-sm hover:text-accent"
+        className={`btn btn-primary group btn-sm hover:text-accent ${isEditing && "btn-xs btn-circle p-1"}`}
       >
-        <UserRoundPlus className="size-5 group-hover:fill-accent/50 group-hover:stroke-accent" />{" "}
-        Add Personel
+        {isEditing ? (
+          <Pencil className="size-4 group-hover:fill-accent/50 group-hover:stroke-accent" />
+        ) : (
+          <label className="flex gap-2 items-center">
+            <UserRoundPlus className="size-5 group-hover:fill-accent/50 group-hover:stroke-accent" />{" "}
+            <span>Add Personnel</span>
+          </label>
+        )}
       </button>
       <dialog ref={modalRef} className="modal">
         <form
           onSubmit={handleSubmit(onSubmit)}
           className="modal-box relative space-y-4"
         >
-          <h3 className="font-bold text-lg">Personel Sheet</h3>
+          <h3 className="font-bold text-lg text-center">
+            {isEditing ? "Edit Personnel" : "Add Personnel"}
+          </h3>
           <button
+            type="button"
             onClick={handleCloseModal}
             className="btn btn-sm btn-circle absolute right-2 top-2 group"
           >
@@ -108,6 +144,7 @@ const PersonelForm = () => {
               register={register}
               name="assigned_personnel"
               required
+              error={errors.assigned_personnel?.message}
             />
 
             {/* ATTENDANCE STATUS */}
@@ -123,6 +160,7 @@ const PersonelForm = () => {
                   name: item.status,
                 }),
               )}
+              error={errors.attendance_status?.message}
               valueasNumber
             />
 

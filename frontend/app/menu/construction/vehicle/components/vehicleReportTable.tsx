@@ -2,10 +2,11 @@
 
 import React, { useEffect } from "react";
 import { useAppSelector, useAppDispatch } from "@/app/hooks";
-import { ClipboardList} from "lucide-react";
-import { fetchVehicleReport } from "./vehicleSlice";
+import { ClipboardList } from "lucide-react";
+import { fetchVehicleReport, filterVehicle } from "./vehicleSlice";
 import { useSearchParams } from "next/navigation";
-import TableRow from './tableRow';
+import TableRow from "./tableRow";
+import Search from "@/app/common/components/search";
 
 const VehicleReportTable = () => {
   const { data, loading } = useAppSelector((state) => state.vehicleReport);
@@ -15,11 +16,13 @@ const VehicleReportTable = () => {
 
   const columns = [
     "Item",
+    "Edit",
     "Vehicle Name",
     "Mileage Start",
     "Mileage End",
     "Total Mileage",
-    "Edit"
+    "Sync",
+    "Delete"
   ];
   useEffect(() => {
     if (cuuid) {
@@ -29,7 +32,17 @@ const VehicleReportTable = () => {
 
   // FETCH INITIAL DATA
   return (
-    <div className="overflow-x-auto h-screen w-full max-w-6xl">
+    <div className="max-w-6xl flex flex-col gap-4 w-full">
+      <Search
+        data={data}
+        placeholder="Search Vehicle Report"
+        loading={loading}
+        actions={filterVehicle}
+        resetActions={() => dispatch(fetchVehicleReport(cuuid ?? ""))}
+      />
+      <div className="overflow-x-auto h-screen w-full ">
+      
+
       <table className="table table-xs text-sm  table-pin-rows bg-none rounded-box overflow-clip">
         <thead>
           <tr className=" text-xs uppercase tracking-wider text-base-content/60 ">
@@ -42,12 +55,8 @@ const VehicleReportTable = () => {
         </thead>
 
         <tbody className="border border-gray-50 text-center">
-          {data.map((item, idx:number) => (
-              <TableRow
-              key={idx}
-              idx={idx}
-              item={item}
-              />
+          {data.map((item, idx: number) => (
+            <TableRow key={idx} idx={idx} item={item} />
           ))}
 
           {data.length === 0 && (
@@ -66,6 +75,9 @@ const VehicleReportTable = () => {
         </tbody>
       </table>
     </div>
+
+    </div>
+    
   );
 };
 

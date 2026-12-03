@@ -8,6 +8,7 @@ import {
 import { getDB } from '@/lib/db';
 import { ManPowerStatus } from '@/types/construction';
 
+
 export const getAttendanceStatus = createAsyncThunk<AttendanceStatus[], void>(
   "manPower/attendanceStatus",
   async () => {
@@ -29,16 +30,20 @@ export const addManPowerStatus = createAsyncThunk<ManPowerStatus,ManPowerStatus,
       const transaction = db.transaction("manpower_status", "readwrite")
       const store = transaction.objectStore("manpower_status")
       await store.add(data)
-
+      const index = store.index("uuid")
+      const newData:ManPowerStatus  = await index.get(data.uuid)
+      await transaction.done
       const attendaceStatus = await fetchAttendanceStatus()
-      data.attendance_status  = attendaceStatus?.find((item)=>item.id == data.attendance_status)?.status
-      return data
+      newData.attendance_status  = attendaceStatus?.find((item)=>item.id == newData.attendance_status)?.status
+      return newData
     } catch (error) {
       console.error(error)
       throw rejectWithValue(String(error))
     }
   }
-)
+);
+
+
 
 export const getManPowerStatus = createAsyncThunk<ManPowerStatus[],string, {rejectValue:string}> (
   "manPower/getManPower",
@@ -55,14 +60,50 @@ export const getManPowerStatus = createAsyncThunk<ManPowerStatus[],string, {reje
       data.forEach((item)=>{
         item.attendance_status = attendaceStatus?.find((status)=>(status.id === item.attendance_status))?.status
       })
-
-      return data as ManPowerStatus[]
+      const filteredData = data.filter((item) => !item.is_deleted)
+      return filteredData as ManPowerStatus[]
     } catch (error) {
       console.error(error)
       throw rejectWithValue(String(error))
     }
   } 
 )
+
+export const editManPowerStatus = createAsyncThunk<ManPowerStatus, ManPowerStatus, {rejectValue:string}> (
+  "manPower/editManPower",
+  async(data, {rejectWithValue}) => {
+    try {
+        const db = await getDB()
+        const transaction = db.transaction("manpower_status", "readwrite")
+        const store = transaction.objectStore("manpower_status")
+        await store.put(data)
+        await transaction.done
+        return data
+    } catch (error) {
+        console.error(error)
+        throw rejectWithValue(String(error))
+    }
+  }
+
+)
+
+export const deleteManPowerStatus = createAsyncThunk<string, string, {rejectValue:string}> (
+  "manPower/deleteManPower",
+  async(uuid, {rejectWithValue}) => {
+    try {
+        const db = await getDB()
+        const transaction  = db.transaction("manpower_status","readwrite")
+        const store = transaction.objectStore("manpower_status")
+        const index = store.index("uuid")
+        const data:ManPowerStatus = await index.get(uuid)
+        await store.delete(data.id ?? 0)
+        await transaction.done
+        return uuid
+    } catch (error) {
+        throw rejectWithValue(String(error))
+    } 
+  })
+
 // ======================== MAN POWER STATUS =======================================================
 
 type ManPowerSliceType = {
@@ -107,12 +148,7 @@ export const ManPowerStatusSlice = createSlice({
   builder
   // ADD MANPOWER STATUS
   .addCase(addManPowerStatus.fulfilled, (state, action)=>{
-    const maxId = Math.max(...state.manPower.map((item)=>item.id || 0))
-    const data = {
-      ...action.payload,
-      id: maxId + 1
-    }
-    state.manPower.push(data)
+    state.manPower.push(action.payload)
     state.loading=false
   })
   .addCase(addManPowerStatus.pending,(state)=>{
@@ -136,8 +172,33 @@ export const ManPowerStatusSlice = createSlice({
   .addCase(getManPowerStatus.rejected, (state, action)=>{
     state.loading = false
     state.error = action.error.message
-  })
+  });
+  builder
+  .addCase(editManPowerStatus.fulfilled, (state, action)=> {
+    state.loading = false
 
+    const item = state.manPower.find((item)=> item.id == action.payload.id)
+    const attendanceStatus = state.attendance.find((item) => item.id === action.payload.attendance_status)?.status
+    if(item){
+      Object.assign(item, {...action.payload, attendance_status: attendanceStatus})
+    }
+  })
+  .addCase(editManPowerStatus.pending, (state)=>{
+    state.loading = true
+    state.error = ""  
+  })
+  .addCase(editManPowerStatus.rejected, (state, action)=>{
+    state.loading = false
+    state.error = action.error.message
+    });
+    // DELETE MANPOWER STATUS ITEMS
+    builder
+    .addCase(deleteManPowerStatus.fulfilled, (state, action)=> {
+      state.manPower = state.manPower.filter((item)=>item.uuid !== action.payload)
+    })
+    .addCase(deleteManPowerStatus.rejected, (state, action)=>{
+      state.error = action.error.message
+    })
   },
 });
 

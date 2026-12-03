@@ -2,30 +2,38 @@
 
 import React from "react";
 import { TruckElectric } from "lucide-react";
-import { VehicleReport } from '@/types/construction';
-import AddVehicle from './addVehicle';
+import { VehicleReport } from "@/types/construction";
+import AddVehicle from "./addVehicle";
+import SyncIndicator from "@/app/common/components/sync-indicator";
+import DeleteRecord from '@/app/common/components/buttons/delete';
+import {useAppDispatch } from "@/app/hooks";
+import { deleteVehicleReport } from './vehicleSlice';
 
 
 type Props = {
-  key: string | number | null | undefined;
   idx: number;
   item: VehicleReport;
-
 };
 
-const TableRow = ({
-  key,
-  idx,
-  item,
-}: Props) => {
+const TableRow = ({  idx, item }: Props) => {
+  const dispatch = useAppDispatch();
+  const handleDelete = () => {
+    dispatch(deleteVehicleReport(item.uuid));
+  }
   return (
     <tr
-      key={key}
+      key={idx}
       className="border bg-base-200   transition-colors hover:bg-base-200/40"
     >
       <th className="font-medium text-base-content/60 ">
         <div>{idx + 1}</div>
       </th>
+
+      {/* EDIT REPORT */}
+      <td>
+        <AddVehicle isEditing={true} defaultValues={item} />
+      </td>
+
       {/* Vehicle Name  */}
       <td className="flex gap-2 items-center text-center p-4">
         <div className="flex border p-1 size-6 items-center justify-center rounded-full bg-primary/10 text-primary ">
@@ -50,11 +58,14 @@ const TableRow = ({
         <div>{item.total_mileage}</div>
       </td>
 
-      <td>
-        <AddVehicle isEditing={true} defaultValues={item}/>
+      <td className="place-items-center">
+        {/* SYNC INDICATOR */}
+        <SyncIndicator isSyncing={item.is_synced} />
       </td>
 
-      
+      <td> 
+        <DeleteRecord onClick={handleDelete}/>
+      </td>
     </tr>
   );
 };

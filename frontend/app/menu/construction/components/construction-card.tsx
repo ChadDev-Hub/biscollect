@@ -21,7 +21,7 @@ const ConstructionCard = ({ data}: Props) => {
 
   return (
     <div
-      className="card w-full min-w-sm hover:shadow-2xl 
+      className="card w-full min-w-xs hover:shadow-2xl 
       active:shadow-2xl active:border-primary 
       focus-within:shadow-2xl focus-within:border-primary
       max-w-md  p-4 bg-base-100 shadow-md border border-base-200 hover:border-primary transition-all duration-300 "
