@@ -1,8 +1,11 @@
+import { TransformerInstallation } from '@/types/transformer';
 
 export type AttendanceStatus = {
     id: number;
     status: string;
 }
+
+
 
 export type ConstructionType = {
     id?: number;
@@ -16,6 +19,7 @@ export type ConstructionType = {
     datetime_synced?: string;
     
 }
+
 export type ManPowerStatus = {
     id?: number;
     uuid: string;
@@ -67,5 +71,12 @@ export type LineConstructionType = {
  is_deleted?: boolean;
  datetime_deleted?: string;
  pct_acc?: number;
+}
+
+export type SyncConstructionRecord<Constructions extends ConstructionType> = Constructions & {
+    lines?: LineConstructionType[]
+    transformers?: TransformerInstallation[]
+    vehicle_report?: VehicleReport[]
+    manpower_status?: ManPowerStatus[]
 }
 

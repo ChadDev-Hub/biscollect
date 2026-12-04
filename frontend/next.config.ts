@@ -6,7 +6,7 @@ const withSerwist = WithSerwistInit({
   swSrc: "worker/sw.ts",
   swDest: "public/sw.js",
   register: true,
-  disable: process.env.NODE_ENV === "production",
+  disable: process.env.NODE_ENV === "development",
 });
 const nextConfig: NextConfig = {
   reactStrictMode: false,

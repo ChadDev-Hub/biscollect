@@ -1,5 +1,6 @@
 
-import { AttendanceStatus } from '../../types/construction';
+import { AttendanceStatus, SyncConstructionRecord, ConstructionType } from '../../types/construction';
+import api from './interceptor';
 
 
 
@@ -15,3 +16,14 @@ export const fetchAttendanceStatus = async() =>{
         console.error(error)
     } 
 }
+
+export const syncConstruction = async(data: FormData) => {
+    try{
+        const response = await api.post("/v1/construction/sync", data)
+        return response.data
+    } catch (error) {
+        console.error(error)
+        return null
+    }
+} 
+
