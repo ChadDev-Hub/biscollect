@@ -7,6 +7,7 @@ import ChangeMeterSlice from '@/app/menu/change-meter/components/changeMeterSlic
 import NewConnectionSlice from './menu/new-connection/components/newConnectionSlice';
 import ManPowerStatusSlice from './menu/construction/personels/components/personelSlice';
 import VehicleSlice from '@/app/menu/construction/vehicle/components/vehicleSlice';
+import syncConstructionSlice from './menu/construction/components/constructionSync-Slice';
 
 export const store  = configureStore({
     reducer: {
@@ -16,7 +17,8 @@ export const store  = configureStore({
         changeMeter: ChangeMeterSlice,
         newConnection: NewConnectionSlice,
         manPower: ManPowerStatusSlice,
-        vehicleReport: VehicleSlice
+        vehicleReport: VehicleSlice,
+        syncConstruction:syncConstructionSlice,
     },
     middleware: (getDefaultMiddleware) => 
         getDefaultMiddleware({

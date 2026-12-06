@@ -1,18 +1,15 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type { LineConstructionType } from "@/types/construction";
-import type { Select} from "@/types/select-type";
+import type { Select } from "@/types/select-type";
 import { GetConductorName, GetNeutralName } from "@/lib/actions/conductor";
 import { getDB } from "@/lib/db";
-import { GetTransformerType } from '@/lib/actions/transformer';
-import type {TransformerInstallation} from "@/types/transformer";
-import { DeleteRecordType } from '@/types/delete';
+import { GetTransformerType } from "@/lib/actions/transformer";
+import type { TransformerInstallation } from "@/types/transformer";
+import { DeleteRecordType } from "@/types/delete";
+import { syncLine } from "@/lib/actions/construction";
 
-
-
-
-
-// FETCH CONSTRUCTION TASK 
+// FETCH CONSTRUCTION TASK
 export const fetchConstructionTask = createAsyncThunk<
   LineConstructionType[] | TransformerInstallation[],
   string,
@@ -20,7 +17,10 @@ export const fetchConstructionTask = createAsyncThunk<
 >("constructionTask/fetchConstructionTask", async (cuuid: string) => {
   try {
     const db = getDB();
-    const transaction = (await db).transaction("line_constructions", "readonly");
+    const transaction = (await db).transaction(
+      "line_constructions",
+      "readonly",
+    );
     const store = transaction.objectStore("line_constructions");
     const index = store.index("cuuid");
     const result = await index.getAll(cuuid);
@@ -28,20 +28,27 @@ export const fetchConstructionTask = createAsyncThunk<
 
     const conductorData = await GetConductorName();
     const neutralData = await GetNeutralName();
-    
+
     reverse.forEach((line) => {
       line.conductor = conductorData?.find(
         (item) => item.id === line.conductor,
       )?.name;
-      line.neutral = neutralData?.find((item) => item.id === line.neutral)?.name;
+      line.neutral = neutralData?.find(
+        (item) => item.id === line.neutral,
+      )?.name;
     });
     const filetere_line_construction = reverse.filter(
-      (line) => !line.is_deleted
-    )
+      (line) => !line.is_deleted,
+    );
 
     const transformer_type = await GetTransformerType();
-    const transformerDataTransaction = (await db).transaction("transformer_constructions", "readonly");
-    const transformerStore = transformerDataTransaction.objectStore("transformer_constructions");
+    const transformerDataTransaction = (await db).transaction(
+      "transformer_constructions",
+      "readonly",
+    );
+    const transformerStore = transformerDataTransaction.objectStore(
+      "transformer_constructions",
+    );
     const transformerIndex = transformerStore.index("cuuid");
     const transformerResult = await transformerIndex.getAll(cuuid);
     const transformerReverse = transformerResult.reverse();
@@ -50,56 +57,96 @@ export const fetchConstructionTask = createAsyncThunk<
       transformer.transformer_type = transformer_type?.find(
         (item) => item.id === transformer.transformer_type,
       )?.name;
-    })
+    });
 
     const transformerReverseFilter = transformerReverse.filter(
-      (transformer) => !transformer.is_deleted 
-    )
-    
-    return [...filetere_line_construction, ...transformerReverseFilter].sort((a, b) => {
-      const dateA = new Date(a.date_accomplished ?? a.date).getDate();
-      const dateB = new Date(b.date_accomplished ?? b.date).getDate();
-      return dateB - dateA;
-    });
+      (transformer) => !transformer.is_deleted,
+    );
+
+    return [...filetere_line_construction, ...transformerReverseFilter].sort(
+      (a, b) => {
+        const dateA = new Date(a.date_accomplished ?? a.date).getDate();
+        const dateB = new Date(b.date_accomplished ?? b.date).getDate();
+        return dateB - dateA;
+      },
+    );
   } catch (error) {
     console.error(error);
     throw error;
   }
-})
-
+});
 
 export const deleteAllConstructionTask = createAsyncThunk<void, string>(
   "constructionTask/deleteAll",
-  async (cuuid, {rejectWithValue}) =>{
-      try {
-          const db = await getDB() 
-          const transaction  = db.transaction("line_constructions", "readwrite")
-          const lineStore = transaction.objectStore("line_constructions")
-          const index = lineStore.index("cuuid")
-          const result:LineConstructionType[] = await index.getAll(cuuid)
-          result.forEach((item)=>{
-            if(item.id) lineStore.delete(item.id)
-          })
+  async (cuuid, { rejectWithValue }) => {
+    try {
+      const db = await getDB();
+      const transaction = db.transaction("line_constructions", "readwrite");
+      const lineStore = transaction.objectStore("line_constructions");
+      const index = lineStore.index("cuuid");
+      const result: LineConstructionType[] = await index.getAll(cuuid);
+      result.forEach((item) => {
+        if (item.id) lineStore.delete(item.id);
+      });
 
-          const transformerTransaction = db.transaction("transfomer_constructions", "readwrite")
-          const dtStore = transformerTransaction.objectStore("transfomer_constructions")
-          const dtIndex = dtStore.index("cuuid")
-          const dtResult:TransformerInstallation[] = await dtIndex.getAll(cuuid)
-          dtResult.forEach((item)=>{
-            if(item.id) dtStore.delete(item.id)
-          })
-          await Promise.all([
-            transaction.done,
-            transformerTransaction.done
-          ])
-      } catch (error) {
-        throw rejectWithValue(String(error))
-      } 
-  }
-)
+      const transformerTransaction = db.transaction(
+        "transfomer_constructions",
+        "readwrite",
+      );
+      const dtStore = transformerTransaction.objectStore(
+        "transfomer_constructions",
+      );
+      const dtIndex = dtStore.index("cuuid");
+      const dtResult: TransformerInstallation[] = await dtIndex.getAll(cuuid);
+      dtResult.forEach((item) => {
+        if (item.id) dtStore.delete(item.id);
+      });
+      await Promise.all([transaction.done, transformerTransaction.done]);
+    } catch (error) {
+      throw rejectWithValue(String(error));
+    }
+  },
+);
+
+export const syncLineTask = createAsyncThunk<LineConstructionType, string>(
+  "constructionTask/syncLineTask",
+  async (uuid, { rejectWithValue }) => {
+    try {
+      const db = await getDB();
+      const getTransaction = db.transaction("line_constructions", "readonly");
+      const getStore = getTransaction.objectStore("line_constructions");
+      const getIndex = getStore.index("uuid");
+      const result: LineConstructionType = await getIndex.get(uuid);
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(result)) {
+        if (value === undefined || value === null) continue;
+        if (value instanceof File) {
+          formData.append(key, value);
+        } else {
+          formData.append(key, String(value));
+        }
+      }
+      
+      const response = await syncLine(formData);
+      // UPDATE THE INDEX DB
+      const updatedData = {
+        ...result,
+        ...response,
+      };
+      const updateTransaction = db.transaction(
+        "line_constructions",
+        "readwrite",
+      );
+      const updateStore = updateTransaction.objectStore("line_constructions");
+      await updateStore.put(updatedData);
+      return updatedData;
+    } catch (error) {
+      throw rejectWithValue(String(error));
+    }
+  },
+);
 
 //  LINE CONSTRUCTION ----------------------------------------------------------
-
 
 export const fetchConductorData = createAsyncThunk<Select[], void>(
   "constructionTask/fetchConductorData",
@@ -136,10 +183,10 @@ export const AddContructionLinetoDb = createAsyncThunk<
       const transaction = db.transaction("line_constructions", "readwrite");
       const store = transaction.objectStore("line_constructions");
       await store.add(data);
-      const index = store.index("uuid")
-      const result = await index.get(data.uuid)
+      const index = store.index("uuid");
+      const result = await index.get(data.uuid);
       await transaction.done;
-      return result 
+      return result;
     } catch (error) {
       if (error) return rejectWithValue("Error adding construction activity");
     }
@@ -176,118 +223,113 @@ export const updateConstructionLineDetail = createAsyncThunk<
   LineConstructionType,
   LineConstructionType,
   { rejectValue: string }
->(
-  "constructionTask/updateConstructionLineDetail",
-  async (data) => {
-    try {
-      const db = await getDB();
-      const transaction = db.transaction("line_constructions", "readwrite");
-      const store = transaction.objectStore("line_constructions");
-      await store.put(data);
-      await transaction.done;
-      return data;
-    } catch (error) {
-      console.error(error);
-      throw new Error("Error updating construction line detail");
-    }
-  },
-)
-
+>("constructionTask/updateConstructionLineDetail", async (data) => {
+  try {
+    const db = await getDB();
+    const transaction = db.transaction("line_constructions", "readwrite");
+    const store = transaction.objectStore("line_constructions");
+    await store.put(data);
+    await transaction.done;
+    return data;
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error updating construction line detail");
+  }
+});
 
 export const deleteConstructionLineDetail = createAsyncThunk<
   DeleteRecordType,
   DeleteRecordType,
   { rejectValue: string }
+>("constructionTask/deleteConstructionLineDetail", async (data) => {
+  try {
+    const db = await getDB();
+    const transaction = db.transaction("line_constructions", "readwrite");
+    const store = transaction.objectStore("line_constructions");
+    const index = store.index("uuid");
+    const result: LineConstructionType = await index.get(data.uuid);
+    if (result.id) await store.delete(result.id);
+    await transaction.done;
+    return data;
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error deleting construction line detail");
+  }
+});
+
+type PctAcc = {
+  uuid: string;
+  pct_acc?: number;
+};
+export const updateLineConstructionPctAcc = createAsyncThunk<
+  PctAcc,
+  PctAcc,
+  { rejectValue: string }
 >(
-  "constructionTask/deleteConstructionLineDetail",
-  async (data) => {
+  "constructionTask/updateLineConstructionPctAcc",
+  async (data, { rejectWithValue }) => {
     try {
       const db = await getDB();
       const transaction = db.transaction("line_constructions", "readwrite");
       const store = transaction.objectStore("line_constructions");
       const index = store.index("uuid");
-      const result:LineConstructionType = await index.get(data.uuid);
-      if(result.id) await store.delete(result.id);
+      const storedData: LineConstructionType = await index.get(data.uuid);
+      storedData.pct_acc = data.pct_acc;
+      await store.put(storedData);
       await transaction.done;
       return data;
     } catch (error) {
-      console.error(error);
-      throw new Error("Error deleting construction line detail");
+      throw rejectWithValue(String(error));
     }
-  }
-)
-
-
-
-type  PctAcc =  {
-  uuid: string;
-  pct_acc?: number
-}
-export const updateLineConstructionPctAcc = createAsyncThunk<PctAcc, PctAcc, { rejectValue: string }>(
-  "constructionTask/updateLineConstructionPctAcc",
-  async (data, {rejectWithValue}) => {
-    try {
-        const db = await getDB();
-        const transaction = db.transaction("line_constructions", "readwrite");
-       const store = transaction.objectStore("line_constructions");
-        const index = store.index("uuid");
-        const storedData:LineConstructionType  = await index.get(data.uuid);
-        storedData.pct_acc = data.pct_acc;
-        await store.put(storedData);
-        await transaction.done;
-        return data;
-    } catch (error) { 
-      throw rejectWithValue(String(error))
-    }
-  })
+  },
+);
 //  LINE CONSTRUCTION ----------------------------------------------------------
 
-
-
 // =================================== TRANSFORMER =====================================
-export const fetchTransformerType = createAsyncThunk<Select[], void, { rejectValue: string }>(
-  "constructionTask/fetchTransformerType",
-  async () => {
-    try {
-      const transformerType = await GetTransformerType();
-      return transformerType ?? [];
-    } catch (error) {
-      console.error(error);
-      throw new Error("Error fetching transformer type");
-    }
+export const fetchTransformerType = createAsyncThunk<
+  Select[],
+  void,
+  { rejectValue: string }
+>("constructionTask/fetchTransformerType", async () => {
+  try {
+    const transformerType = await GetTransformerType();
+    return transformerType ?? [];
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error fetching transformer type");
   }
-)
+});
 
 export const AddTransformertoDb = createAsyncThunk<
   TransformerInstallation,
   TransformerInstallation,
   { rejectValue: string }
+>("constructionTask/AddTransformertoDb", async (data) => {
+  try {
+    const db = await getDB();
+    const transaction = db.transaction(
+      "transformer_constructions",
+      "readwrite",
+    );
+    const store = transaction.objectStore("transformer_constructions");
+    await store.add(data);
+    const index = store.index("uuid");
+    const result = await index.get(data.uuid);
+    await transaction.done;
 
->(
-  "constructionTask/AddTransformertoDb",
-  async (data) => {
-    try {
-      const db = await getDB();
-      const transaction = db.transaction("transformer_constructions", "readwrite");
-      const store = transaction.objectStore("transformer_constructions");
-      await store.add(data);
-      const index = store.index("uuid")
-      const result = await index.get(data.uuid)
-      await transaction.done;
-
-      const transformer_type = await GetTransformerType();
-      const newData: TransformerInstallation = {
-        ...result,
-        transformer_type: transformer_type?.find((item) => item.id === data.transformer_type)?.name ?? "",
-    
-      }
-      return newData;
-    } catch (error) {
-      console.error(error);
-      throw new Error("Error adding transformer type");
-    }
+    const transformer_type = await GetTransformerType();
+    const newData: TransformerInstallation = {
+      ...result,
+      transformer_type:
+        transformer_type?.find((item) => item.id === data.transformer_type)
+          ?.name ?? "",
+    };
+    return newData;
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error adding transformer type");
   }
-)
+});
 
 export const editTransformerDetail = createAsyncThunk<
   TransformerInstallation,
@@ -296,7 +338,10 @@ export const editTransformerDetail = createAsyncThunk<
 >("constructionTask/editTransformerDetail", async (data) => {
   try {
     const db = await getDB();
-    const transaction = db.transaction("transformer_constructions", "readwrite");
+    const transaction = db.transaction(
+      "transformer_constructions",
+      "readwrite",
+    );
     const store = transaction.objectStore("transformer_constructions");
     await store.put(data);
     await transaction.done;
@@ -305,10 +350,9 @@ export const editTransformerDetail = createAsyncThunk<
     console.error(error);
     throw new Error("Error updating transformer detail");
   }
-})
+});
 
-
-export const fetchTransformerDetail= createAsyncThunk<
+export const fetchTransformerDetail = createAsyncThunk<
   TransformerInstallation,
   string,
   { rejectValue: string }
@@ -328,57 +372,60 @@ export const fetchTransformerDetail= createAsyncThunk<
     console.error(error);
     throw new Error("Error fetching transformer detail");
   }
-})
-
+});
 
 export const deleteTransformer = createAsyncThunk<
   DeleteRecordType,
   DeleteRecordType,
   { rejectValue: string }
+>("constructionTask/deleteTransformer", async (data) => {
+  try {
+    const db = await getDB();
+    const transaction = db.transaction(
+      "transformer_constructions",
+      "readwrite",
+    );
+    const store = transaction.objectStore("transformer_constructions");
+    const index = store.index("uuid");
+    const result: TransformerInstallation = await index.get(data.uuid);
+    if (result.id) await store.delete(result.id);
+    await transaction.done;
+    return data;
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error deleting transformer");
+  }
+});
+
+export const updateTransformerInstallationPctAcc = createAsyncThunk<
+  PctAcc,
+  PctAcc,
+  { rejectValue: string }
 >(
-  "constructionTask/deleteTransformer",
-  async (data) => {
+  "constructionTask/updateTransformerInstallationPctAcc",
+  async (data, { rejectWithValue }) => {
     try {
       const db = await getDB();
-      const transaction = db.transaction("transformer_constructions", "readwrite");
+      const transaction = db.transaction(
+        "transformer_constructions",
+        "readwrite",
+      );
       const store = transaction.objectStore("transformer_constructions");
       const index = store.index("uuid");
-      const result:TransformerInstallation = await index.get(data.uuid);
-      if (result.id) await store.delete(result.id)
+      const result: TransformerInstallation = await index.get(data.uuid);
+      result.pct_acc = data.pct_acc;
+      await store.put(result);
       await transaction.done;
       return data;
     } catch (error) {
-      console.error(error);
-      throw new Error("Error deleting transformer");
-    }
-  }
-)
-
-export const updateTransformerInstallationPctAcc = createAsyncThunk<PctAcc, PctAcc, ({rejectValue: string})>(
-  "constructionTask/updateTransformerInstallationPctAcc",
-  async (data, {rejectWithValue}) => {
-    try {
-        const db = await getDB();
-        const transaction = db.transaction("transformer_constructions", "readwrite")
-        const store = transaction.objectStore("transformer_constructions")
-        const index = store.index("uuid")
-        const result:TransformerInstallation = await index.get(data.uuid)
-        result.pct_acc = data.pct_acc
-        await store.put(result)
-        await transaction.done;
-        return data;
-    } catch (error) {
       throw rejectWithValue(String(error));
     }
-  }
-)
+  },
+);
 
 // =================================== TRANSFORMER =====================================
 
-type ConstructionTaskType = (
-  LineConstructionType | TransformerInstallation
-)[]
-
+type ConstructionTaskType = (LineConstructionType | TransformerInstallation)[];
 
 type ConstructionTaskState = {
   construction_task: ConstructionTaskType;
@@ -387,6 +434,7 @@ type ConstructionTaskState = {
   transformer_type: Select[] | [];
   error: string;
   loading: boolean;
+  syncCompleted: number;
 };
 
 const initialState: ConstructionTaskState = {
@@ -396,6 +444,7 @@ const initialState: ConstructionTaskState = {
   error: "",
   loading: false,
   neutral: [],
+  syncCompleted: 0
 };
 
 export const constructionTaskSlice = createSlice({
@@ -407,26 +456,30 @@ export const constructionTaskSlice = createSlice({
       state.construction_task = action.payload;
       state.loading = false;
     },
+    resetCompleted: (state)=>{
+      state.syncCompleted = 0
+    }
   },
 
   extraReducers: (builder) => {
     builder
-    .addCase(fetchConstructionTask.fulfilled, (state, action: PayloadAction<ConstructionTaskType>) => {
-      state.construction_task = action.payload;
-      state.error = "";
-      state.loading = false;
-    })
-    .addCase(fetchConstructionTask.pending, (state) => {
-      state.loading = true;
-      state.error = "";
-    })
-    .addCase(fetchConstructionTask.rejected, (state) => {
-      state.loading = false;
-      state.error = "Error fetching construction task";
-    });
+      .addCase(
+        fetchConstructionTask.fulfilled,
+        (state, action: PayloadAction<ConstructionTaskType>) => {
+          state.construction_task = action.payload;
+          state.error = "";
+          state.loading = false;
+        },
+      )
+      .addCase(fetchConstructionTask.pending, (state) => {
+        state.loading = true;
+        state.error = "";
+      })
+      .addCase(fetchConstructionTask.rejected, (state) => {
+        state.loading = false;
+        state.error = "Error fetching construction task";
+      });
     builder
-      
-     
 
       // CONDUCTOR DATA
       .addCase(
@@ -468,7 +521,7 @@ export const constructionTaskSlice = createSlice({
       .addCase(AddContructionLinetoDb.fulfilled, (state, action) => {
         state.loading = false;
         state.error = "";
-      
+
         const newData = {
           ...action.payload,
           conductor: state.conductor.find(
@@ -478,7 +531,10 @@ export const constructionTaskSlice = createSlice({
             (item) => item.id === action.payload.neutral,
           )?.name as string,
         };
-        state.construction_task = [newData, ...state.construction_task as LineConstructionType[]];
+        state.construction_task = [
+          newData,
+          ...(state.construction_task as LineConstructionType[]),
+        ];
       })
       .addCase(AddContructionLinetoDb.pending, (state) => {
         state.loading = true;
@@ -502,16 +558,19 @@ export const constructionTaskSlice = createSlice({
         state.error = "Error fetching construction line detail";
       })
       // UPDATE CONSTRUCTION LINE DETAIL
-      .addCase(updateConstructionLineDetail.fulfilled, (state, action: PayloadAction<LineConstructionType>) => {
-        state.construction_task= state.construction_task.map((item) => {
-          if (item.id === action.payload.id) {
-            return action.payload;
-          }
-          return item;
-        })
-        state.loading = false;
-        state.error = ''
-      })
+      .addCase(
+        updateConstructionLineDetail.fulfilled,
+        (state, action: PayloadAction<LineConstructionType>) => {
+          state.construction_task = state.construction_task.map((item) => {
+            if (item.id === action.payload.id) {
+              return action.payload;
+            }
+            return item;
+          });
+          state.loading = false;
+          state.error = "";
+        },
+      )
       .addCase(updateConstructionLineDetail.pending, (state) => {
         state.loading = true;
         state.error = "";
@@ -534,10 +593,10 @@ export const constructionTaskSlice = createSlice({
       .addCase(deleteConstructionLineDetail.rejected, (state) => {
         state.loading = false;
         state.error = "Error deleting construction line";
-      })
+      });
 
-      // TRANSFORMER DATA
-      builder
+    // TRANSFORMER DATA
+    builder
       .addCase(fetchTransformerType.fulfilled, (state, action) => {
         state.loading = true;
         state.transformer_type = action.payload;
@@ -550,12 +609,15 @@ export const constructionTaskSlice = createSlice({
       .addCase(fetchTransformerType.rejected, (state) => {
         state.loading = false;
         state.error = "Error fetching transformer type";
-      }) 
+      })
       // ADD TRANSFORMER
       .addCase(AddTransformertoDb.fulfilled, (state, action) => {
         state.loading = false;
         state.error = "";
-        state.construction_task = [action.payload, ...state.construction_task as TransformerInstallation[]];
+        state.construction_task = [
+          action.payload,
+          ...(state.construction_task as TransformerInstallation[]),
+        ];
       })
       .addCase(AddTransformertoDb.pending, (state) => {
         state.loading = true;
@@ -565,17 +627,17 @@ export const constructionTaskSlice = createSlice({
         state.loading = false;
         state.error = "Error adding transformer";
       })
-      // EDIT TRANSFORMER 
+      // EDIT TRANSFORMER
       .addCase(editTransformerDetail.fulfilled, (state, action) => {
         state.loading = false;
         state.error = "";
 
-        state.construction_task= state.construction_task.map((item) => {
+        state.construction_task = state.construction_task.map((item) => {
           if (item.id === action.payload.id) {
             return action.payload;
           }
           return item;
-        })
+        });
       })
       .addCase(editTransformerDetail.pending, (state) => {
         state.loading = true;
@@ -617,27 +679,44 @@ export const constructionTaskSlice = createSlice({
 
     // LINE CONSTRUCTION PCT ACCOMPLISHED
     builder
-    .addCase(updateLineConstructionPctAcc.fulfilled, (state, action)=> {
-      const item = state.construction_task.find((item)=> item.uuid === action.payload.uuid);
-      if(item) {
-        item.pct_acc = action.payload.pct_acc;
-      }
-    })
-    .addCase(updateLineConstructionPctAcc.rejected,(state, action)=>{
-      state.error  = action.error.message ?? "Error updating pct_acc";
-    });
-    
+      .addCase(updateLineConstructionPctAcc.fulfilled, (state, action) => {
+        const item = state.construction_task.find(
+          (item) => item.uuid === action.payload.uuid,
+        );
+        if (item) {
+          item.pct_acc = action.payload.pct_acc;
+        }
+      })
+      .addCase(updateLineConstructionPctAcc.rejected, (state, action) => {
+        state.error = action.error.message ?? "Error updating pct_acc";
+      });
+
     // TRANSFORMER INSTALLATION PERCENT ACCOMPLISHED
     builder
-    .addCase(updateTransformerInstallationPctAcc.fulfilled, (state, action)=>{
-      const item = state.construction_task.find(item=> item.uuid === action.payload.uuid)
-      if (item) item.pct_acc = action.payload.pct_acc;
-    })
-    .addCase(updateTransformerInstallationPctAcc.rejected, (state, action)=>{
-      state.error = action.error.message ?? "Error updating pct_acc"
-    })
-
-  }
+      .addCase(
+        updateTransformerInstallationPctAcc.fulfilled,
+        (state, action) => {
+          const item = state.construction_task.find(
+            (item) => item.uuid === action.payload.uuid,
+          );
+          if (item) item.pct_acc = action.payload.pct_acc;
+        },
+      )
+      .addCase(
+        updateTransformerInstallationPctAcc.rejected,
+        (state, action) => {
+          state.error = action.error.message ?? "Error updating pct_acc";
+        },
+      );
+    // SYNC LINE CONSTRUCTIONS
+    builder.addCase(syncLineTask.fulfilled, (state, action) => {
+      const item = state.construction_task.filter((item)=> item.uuid == action.payload.uuid)
+      if (item){
+        Object.assign(item, action.payload)
+      }
+      state.syncCompleted ++    
+    });
+  },
 });
 
 export const { filterData } = constructionTaskSlice.actions;

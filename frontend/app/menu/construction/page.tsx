@@ -7,20 +7,23 @@ import AddProject from "@/app/common/components/buttons/add-project";
 import ConstructionContainer from "./components/constuction-project-containter";
 import CloudSync from '@/app/common/components/buttons/cloud-sync';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { syncConstructionActivity } from './components/construction-slice';
+import { syncAllConstruction } from './components/constructionSync-Slice';
 const Construction = () => {
-  const syncLoading = useAppSelector((state)=>state.construction.syncLoading)
+  const {syncedLoading,syncedProgress,syncedComplete,syncedTotal} = useAppSelector((state)=>state.syncConstruction)
   const dispatch = useAppDispatch();
   const handleSync = () => {
-    dispatch(syncConstructionActivity())
+    dispatch(syncAllConstruction());
   }
+  console.log("syncedProgress", syncedProgress)
+  console.log("syncedComplete", syncedComplete)
+  console.log("syncedTotal", syncedTotal)
   return (
     <>
      <ToolsNavar>
         <div className="flex-1">
           <ReturnMenu/>
         </div>
-        <CloudSync loading={syncLoading} handleSync={handleSync} />
+        <CloudSync loading={syncedLoading} handleSync={handleSync} />
         <AddProject>
           <ProjectForm />
         </AddProject>
