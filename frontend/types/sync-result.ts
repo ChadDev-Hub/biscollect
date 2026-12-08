@@ -2,6 +2,7 @@
 
 export type SyncProgress = {
     /** SyncProgress  **/
+    syncedError?: string;
     syncedLoading: boolean;
     syncedTotal: number;
     syncedComplete: number;

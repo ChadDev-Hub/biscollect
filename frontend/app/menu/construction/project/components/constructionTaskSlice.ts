@@ -7,7 +7,8 @@ import { getDB } from "@/lib/db";
 import { GetTransformerType } from "@/lib/actions/transformer";
 import type { TransformerInstallation } from "@/types/transformer";
 import { DeleteRecordType } from "@/types/delete";
-import { syncLine } from "@/lib/actions/construction";
+import { syncLine, syncTransformer } from "@/lib/actions/construction";
+import axios from "axios";
 
 // FETCH CONSTRUCTION TASK
 export const fetchConstructionTask = createAsyncThunk<
@@ -108,45 +109,45 @@ export const deleteAllConstructionTask = createAsyncThunk<void, string>(
   },
 );
 
-export const syncLineTask = createAsyncThunk<LineConstructionType, string>(
-  "constructionTask/syncLineTask",
-  async (uuid, { rejectWithValue }) => {
-    try {
-      const db = await getDB();
-      const getTransaction = db.transaction("line_constructions", "readonly");
-      const getStore = getTransaction.objectStore("line_constructions");
-      const getIndex = getStore.index("uuid");
-      const result: LineConstructionType = await getIndex.get(uuid);
-      const formData = new FormData();
-      for (const [key, value] of Object.entries(result)) {
-        if (value === undefined || value === null) continue;
-        if (value instanceof File) {
-          formData.append(key, value);
-        } else {
-          formData.append(key, String(value));
-        }
-      }
-      
-      const response = await syncLine(formData);
-      // UPDATE THE INDEX DB
-      const updatedData = {
-        ...result,
-        ...response,
-      };
-      const updateTransaction = db.transaction(
-        "line_constructions",
-        "readwrite",
-      );
-      const updateStore = updateTransaction.objectStore("line_constructions");
-      await updateStore.put(updatedData);
-      return updatedData;
-    } catch (error) {
-      throw rejectWithValue(String(error));
-    }
-  },
-);
-
 //  LINE CONSTRUCTION ----------------------------------------------------------
+export const syncLineTask = createAsyncThunk<
+  LineConstructionType,
+  string,
+  { rejectValue: string }
+>("constructionTask/syncLineTask", async (uuid, { rejectWithValue }) => {
+  try {
+    const db = await getDB();
+    const getTransaction = db.transaction("line_constructions", "readonly");
+    const getStore = getTransaction.objectStore("line_constructions");
+    const getIndex = getStore.index("uuid");
+    const result: LineConstructionType = await getIndex.get(uuid);
+    const formData = new FormData();
+    for (const [key, value] of Object.entries(result)) {
+      if (value === undefined || value === null) continue;
+      if (value instanceof File) {
+        formData.append(key, value);
+      } else {
+        formData.append(key, String(value));
+      }
+    }
+
+    const response = await syncLine(formData);
+    // UPDATE THE INDEX DB
+    const updatedData = {
+      ...result,
+      ...response,
+    };
+    const updateTransaction = db.transaction("line_constructions", "readwrite");
+    const updateStore = updateTransaction.objectStore("line_constructions");
+    await updateStore.put(updatedData);
+    return updatedData;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      return rejectWithValue(`${uuid} ${error.response?.data.detail}`);
+    }
+    return rejectWithValue(String(error));
+  }
+});
 
 export const fetchConductorData = createAsyncThunk<Select[], void>(
   "constructionTask/fetchConductorData",
@@ -261,6 +262,7 @@ type PctAcc = {
   uuid: string;
   pct_acc?: number;
 };
+
 export const updateLineConstructionPctAcc = createAsyncThunk<
   PctAcc,
   PctAcc,
@@ -275,6 +277,8 @@ export const updateLineConstructionPctAcc = createAsyncThunk<
       const index = store.index("uuid");
       const storedData: LineConstructionType = await index.get(data.uuid);
       storedData.pct_acc = data.pct_acc;
+      storedData.is_synced = false;
+      storedData.datetime_synced = undefined;
       await store.put(storedData);
       await transaction.done;
       return data;
@@ -286,6 +290,48 @@ export const updateLineConstructionPctAcc = createAsyncThunk<
 //  LINE CONSTRUCTION ----------------------------------------------------------
 
 // =================================== TRANSFORMER =====================================
+export const syncTransformerTask = createAsyncThunk<TransformerInstallation, string, {rejectValue: string}> (
+  "constructionTask/SyncTransformerConstruction",
+  async (uuid, {rejectWithValue}) => {
+    try {
+        const db = await getDB();
+        const getTransaction = db.transaction("transformer_constructions");
+        const getStore = getTransaction.objectStore("transformer_constructions");
+        const index = getStore.index("uuid");
+        const result:TransformerInstallation = await index.get(uuid)
+        const formData = new FormData();
+        // PROCESS DATA INTO FORM DATA
+        if(result){
+          for (const [key, value ] of Object.entries(result)){
+            if(value === undefined || value === null) continue;
+            if(value instanceof File){
+              formData.append(key, value);
+            }else{
+              formData.append(key, String(value));
+            }
+          }
+        }
+        // SEND FORM TO THE BACKEND
+        const response = await syncTransformer(formData);
+        const updateTransaction = db.transaction("transformer_constructions", "readwrite")
+        const updateStore = updateTransaction.objectStore("transformer_constructions");
+        const newData = {
+          ...result,
+          ...response
+        }
+        await updateStore.put(newData)
+        return newData
+    } catch (error) {
+      if(axios.isAxiosError(error)){
+        return rejectWithValue(error.response?.data.detail)
+      }else{
+        return rejectWithValue(String(error))
+      }
+    }
+  }
+)
+
+
 export const fetchTransformerType = createAsyncThunk<
   Select[],
   void,
@@ -414,6 +460,8 @@ export const updateTransformerInstallationPctAcc = createAsyncThunk<
       const index = store.index("uuid");
       const result: TransformerInstallation = await index.get(data.uuid);
       result.pct_acc = data.pct_acc;
+      result.is_synced = false;
+      result.datetime_synced = undefined;
       await store.put(result);
       await transaction.done;
       return data;
@@ -432,19 +480,21 @@ type ConstructionTaskState = {
   conductor: Select[] | [];
   neutral: Select[] | [];
   transformer_type: Select[] | [];
-  error: string;
+  error?: string;
   loading: boolean;
   syncCompleted: number;
+  syncError?: string;
 };
 
 const initialState: ConstructionTaskState = {
   construction_task: [],
   conductor: [],
   transformer_type: [],
-  error: "",
+  error: undefined,
   loading: false,
   neutral: [],
-  syncCompleted: 0
+  syncCompleted: 0,
+  syncError: undefined,
 };
 
 export const constructionTaskSlice = createSlice({
@@ -456,9 +506,9 @@ export const constructionTaskSlice = createSlice({
       state.construction_task = action.payload;
       state.loading = false;
     },
-    resetCompleted: (state)=>{
-      state.syncCompleted = 0
-    }
+    resetCompleted: (state) => {
+      state.syncCompleted = 0;
+    },
   },
 
   extraReducers: (builder) => {
@@ -685,6 +735,8 @@ export const constructionTaskSlice = createSlice({
         );
         if (item) {
           item.pct_acc = action.payload.pct_acc;
+          item.is_synced = false;
+          item.datetime_synced = undefined;
         }
       })
       .addCase(updateLineConstructionPctAcc.rejected, (state, action) => {
@@ -699,7 +751,11 @@ export const constructionTaskSlice = createSlice({
           const item = state.construction_task.find(
             (item) => item.uuid === action.payload.uuid,
           );
-          if (item) item.pct_acc = action.payload.pct_acc;
+          if (item) {
+            item.pct_acc = action.payload.pct_acc;
+            item.is_synced = false;
+            item.datetime_synced = undefined;
+          }
         },
       )
       .addCase(
@@ -709,15 +765,31 @@ export const constructionTaskSlice = createSlice({
         },
       );
     // SYNC LINE CONSTRUCTIONS
-    builder.addCase(syncLineTask.fulfilled, (state, action) => {
-      const item = state.construction_task.filter((item)=> item.uuid == action.payload.uuid)
-      if (item){
-        Object.assign(item, action.payload)
-      }
-      state.syncCompleted ++    
-    });
+    builder
+      .addCase(syncLineTask.fulfilled, (state, action) => {
+        const item = state.construction_task.filter(
+          (item) => item.uuid == action.payload.uuid,
+        );
+        if (item) {
+          Object.assign(item, action.payload);
+        }
+        state.syncCompleted++;
+        state.syncError = undefined;
+      });
+    // SYNC TRANSFORMER CONSTRUCTIONS
+    builder
+      .addCase(syncTransformerTask.fulfilled,(state,action)=>{
+        const item = state.construction_task.filter(
+          (item) => item.uuid  === action.payload.uuid
+        )
+        if(item){
+          Object.assign(item, action.payload)
+        }
+        state.syncCompleted ++;
+        state.syncError = undefined;
+      })
   },
 });
 
-export const { filterData } = constructionTaskSlice.actions;
+export const { filterData , resetCompleted} = constructionTaskSlice.actions;
 export default constructionTaskSlice.reducer;

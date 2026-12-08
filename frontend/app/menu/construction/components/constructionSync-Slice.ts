@@ -12,7 +12,7 @@ import { RootState } from "@/app/store";
 import { TransformerInstallation } from "@/types/transformer";
 import { syncConstructionActivity, resetCompleted as resetActivityCompleted } from './construction-slice';
 import { syncLineTask } from '../project/components/constructionTaskSlice';
-
+import {resetCompleted as resetTaskCompleted} from "../project/components/constructionTaskSlice"
 export const syncAllConstruction = createAsyncThunk<void, void>(
   "constructionSync/all",
   async (_, { getState, dispatch, rejectWithValue }) => {
@@ -83,23 +83,33 @@ export const syncAllConstruction = createAsyncThunk<void, void>(
             await dispatch(syncConstructionActivity(constuction.uuid)).unwrap();
             const updatedState  = getState() as RootState
             const completed = updatedState.construction.syncComplete
-            console.log("activity completed synced", completed)
             dispatch(setCompleted(completed))
         }
       }
     // ITEERATE EACH LINECONSTRUCTION TASK AND DISPATCH TO SYNC
     for(const lineTask of filteredLineResult){
-        await dispatch(syncLineTask(lineTask.uuid)).unwrap();
+        try {
+            await dispatch(syncLineTask(lineTask.uuid)).unwrap();
+            const lineTaskState = getState() as RootState
+            const completed = lineTaskState.constructionTask.syncCompleted
+            dispatch(setCompleted(completed))
+            await new Promise(resolve => setTimeout(resolve, 3000))
+        } catch (error) {
+            dispatch(setError(String(error)))
+            continue
+        }
     }
 
     // RESET ALL COMPLETED STATE
-    dispatch(resetActivityCompleted())
+    dispatch(resetActivityCompleted());
+    dispatch(resetTaskCompleted());
     } catch (error) {
         throw rejectWithValue(String(error))
     }
   },
 );
 const initialState: SyncProgress = {
+  syncedError: undefined,
   syncedLoading: false,
   syncedTotal: 0,
   syncedComplete: 0,
@@ -118,6 +128,12 @@ const syncConstructionSlice = createSlice({
     },
     setCompleted: (state, action:PayloadAction<number>) => {
         state.syncedComplete += action.payload
+        state.syncedProgress = Math.round((state.syncedComplete / state.syncedTotal) * 100)
+
+    },
+    setError: (state, action:PayloadAction<string>) => {
+      state.syncedError = action.payload
+
     }
   },
   extraReducers: (builder) => {
@@ -127,10 +143,12 @@ const syncConstructionSlice = createSlice({
         state.syncedComplete = 0;
         state.syncedProgress = 0;
         state.syncedTotal= 0
+        state.syncedError = undefined
     })
+
   },
 });
 
 
-export const {setInitialProgress, setCompleted} = syncConstructionSlice.actions
+export const {setInitialProgress, setCompleted, setError} = syncConstructionSlice.actions
 export default syncConstructionSlice.reducer

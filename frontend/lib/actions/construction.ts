@@ -1,8 +1,6 @@
-import {
-  AttendanceStatus,
-} from "../../types/construction";
+import { AttendanceStatus } from "../../types/construction";
 import api from "./interceptor";
-import { SyncResult } from '@/types/sync-result';
+import { SyncResult } from "@/types/sync-result";
 
 export const fetchAttendanceStatus = async () => {
   try {
@@ -17,6 +15,11 @@ export const fetchAttendanceStatus = async () => {
 };
 
 export const syncConstruction = async (data: FormData) => {
+  /**
+   * @description:
+   * Request that sync Construction data to the server
+   * @argument data: FormData
+   */
   try {
     const response = await api.post("/v1/construction/sync", data);
     return response.data as SyncResult;
@@ -26,13 +29,24 @@ export const syncConstruction = async (data: FormData) => {
 };
 
 export const syncLine = async (data: FormData) => {
-  try {
-    const response = await api.post(
-      "/v1/construction/line_task/sync",
-      data,
-    );
-    return response.data as SyncResult;
-  } catch (error) {
-    throw new Error(String(error));
-  }
+  /**
+   * @description:
+   * Request that sync Line data to the server
+   *
+   * @argument:
+   * FormData
+   */
+  const response = await api.post("/v1/construction/line_task/sync", data);
+  return response.data as SyncResult;
+};
+
+export const syncTransformer = async (data: FormData) => {
+  /**
+   * Syncs a Transformer Task to the server.
+   *
+   * @param data - The FormData payload containing the transformer task details.
+   * @returns The result of the sync operation.
+   */
+  const response = await api.post("v1/constrution/transformer_task/sync", data);
+  return response.data as SyncResult;
 };

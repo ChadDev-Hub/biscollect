@@ -9,7 +9,7 @@ import CloudSync from '@/app/common/components/buttons/cloud-sync';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { syncAllConstruction } from './components/constructionSync-Slice';
 const Construction = () => {
-  const {syncedLoading,syncedProgress,syncedComplete,syncedTotal} = useAppSelector((state)=>state.syncConstruction)
+  const {syncedLoading,syncedProgress,syncedComplete,syncedTotal, syncedError} = useAppSelector((state)=>state.syncConstruction)
   const dispatch = useAppDispatch();
   const handleSync = () => {
     dispatch(syncAllConstruction());
@@ -17,13 +17,14 @@ const Construction = () => {
   console.log("syncedProgress", syncedProgress)
   console.log("syncedComplete", syncedComplete)
   console.log("syncedTotal", syncedTotal)
+  console.log("error", syncedError)
   return (
     <>
      <ToolsNavar>
         <div className="flex-1">
           <ReturnMenu/>
         </div>
-        <CloudSync loading={syncedLoading} handleSync={handleSync} />
+        <CloudSync progress={syncedProgress} error={syncedError} loading={syncedLoading} handleSync={handleSync} />
         <AddProject>
           <ProjectForm />
         </AddProject>
