@@ -3,6 +3,8 @@ import { fetchAttendanceStatus } from "@/lib/actions/construction";
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { getDB } from "@/lib/db";
 import { ManPowerStatus } from "@/types/construction";
+import { syncManpower } from '@/lib/actions/construction';
+import axios from 'axios';
 
 export const getAttendanceStatus = createAsyncThunk<AttendanceStatus[], void>(
   "manPower/attendanceStatus",
@@ -125,6 +127,43 @@ export const deleteAllManPowerStatus = createAsyncThunk<
   }
 });
 
+
+export const syncManPowerStatus = createAsyncThunk<ManPowerStatus, string, {rejectValue:string}>(
+  "manPower/syncAll",
+  async(uuid,{rejectWithValue}) => {
+    try {
+        const db = await getDB()
+        const selectTransaction = db.transaction("manpower_status", "readonly")
+        const selectStore = selectTransaction.objectStore("manpower_status")
+        const selectIndex = selectStore.index("uuid")
+        const result:ManPowerStatus = await selectIndex.get(uuid)
+
+        // PROCESS THE RESULT INTO FORM DATA
+        const formData = new FormData()
+        if(result){
+          for (const [key, value] of Object.entries(result)){
+            formData.append(key, String(value))
+          }
+        }
+        const response = await syncManpower(formData)
+        const newData = {
+          ...result,
+          ...response
+        }
+        const updateTransaction = db.transaction("manpower_status", "readwrite")
+        const updateStore = updateTransaction.objectStore("manpower_status")
+        await updateStore.put(newData);
+        return newData;
+
+      } catch (error) {
+        if(axios.isAxiosError(error)){
+          return rejectWithValue(error.response?.data.detail)
+        }else{
+          return rejectWithValue(String(error))
+        }
+    }
+  }
+)
 // ======================== MAN POWER STATUS =======================================================
 
 type ManPowerSliceType = {
@@ -132,6 +171,7 @@ type ManPowerSliceType = {
   manPower: ManPowerStatus[];
   loading?: boolean;
   error?: string;
+  syncCompleted: number
 };
 
 const initialState: ManPowerSliceType = {
@@ -139,6 +179,7 @@ const initialState: ManPowerSliceType = {
   manPower: [],
   loading: false,
   error: "",
+  syncCompleted:0
 };
 
 export const ManPowerStatusSlice = createSlice({
@@ -150,6 +191,9 @@ export const ManPowerStatusSlice = createSlice({
       state.manPower = action.payload;
       state.loading = false;
     },
+    resetCompleted: (state) => {
+      state.syncCompleted = 0;
+    }
   },
   extraReducers: (builder) => {
     // GET ATTENDANCE STATUS
@@ -229,8 +273,17 @@ export const ManPowerStatusSlice = createSlice({
       .addCase(deleteManPowerStatus.rejected, (state, action) => {
         state.error = action.error.message;
       });
+    //  
+    builder
+      .addCase(syncManPowerStatus.fulfilled, (state, action)=>{
+        const item = state.manPower.find((i) => i.uuid === action.payload.uuid)
+        if(item){
+          Object.assign(item,action.payload)
+        }
+        state.syncCompleted ++
+      })
   },
 });
 
-export const { filderData } = ManPowerStatusSlice.actions;
+export const { filderData, resetCompleted } = ManPowerStatusSlice.actions;
 export default ManPowerStatusSlice.reducer;

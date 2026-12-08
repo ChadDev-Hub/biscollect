@@ -311,8 +311,10 @@ export const syncTransformerTask = createAsyncThunk<TransformerInstallation, str
             }
           }
         }
+        console.log("formData", [...formData.entries()])
         // SEND FORM TO THE BACKEND
         const response = await syncTransformer(formData);
+        console.log("Response", response)
         const updateTransaction = db.transaction("transformer_constructions", "readwrite")
         const updateStore = updateTransaction.objectStore("transformer_constructions");
         const newData = {

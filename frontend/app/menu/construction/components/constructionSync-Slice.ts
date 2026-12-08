@@ -1,3 +1,4 @@
+import { syncManPowerStatus, resetCompleted as resetManPowerStatusCompleted} from './../personels/components/personelSlice';
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type {
@@ -11,8 +12,9 @@ import type { SyncProgress } from "@/types/sync-result";
 import { RootState } from "@/app/store";
 import { TransformerInstallation } from "@/types/transformer";
 import { syncConstructionActivity, resetCompleted as resetActivityCompleted } from './construction-slice';
-import { syncLineTask } from '../project/components/constructionTaskSlice';
+import { syncLineTask, syncTransformerTask } from '../project/components/constructionTaskSlice';
 import {resetCompleted as resetTaskCompleted} from "../project/components/constructionTaskSlice"
+
 export const syncAllConstruction = createAsyncThunk<void, void>(
   "constructionSync/all",
   async (_, { getState, dispatch, rejectWithValue }) => {
@@ -86,7 +88,7 @@ export const syncAllConstruction = createAsyncThunk<void, void>(
             dispatch(setCompleted(completed))
         }
       }
-    // ITEERATE EACH LINECONSTRUCTION TASK AND DISPATCH TO SYNC
+    // ITERRATE EACH LINECONSTRUCTION TASK AND DISPATCH TO SYNC
     for(const lineTask of filteredLineResult){
         try {
             await dispatch(syncLineTask(lineTask.uuid)).unwrap();
@@ -100,9 +102,37 @@ export const syncAllConstruction = createAsyncThunk<void, void>(
         }
     }
 
+    // ITERATE EACH TRANSFORMER CONSTRUCTION TASK AND DISPATCH TO SYNC
+    for ( const transformerTask of filteredTransformerResult){
+      try {
+        await dispatch(syncTransformerTask(transformerTask.uuid))
+        const updatedState = getState() as RootState
+        const completed = updatedState.constructionTask.syncCompleted
+        dispatch(setCompleted(completed))
+        await new Promise(resolve => setTimeout(resolve, 3000))
+      } catch (error) {
+        dispatch(setError(String(error)))
+        continue
+      }
+    }
+    // ITERRATE MANPOWER STATAUS AND DISPATCH TO SYNC
+    for (const manPower of filteredManpowerResult){
+      try{
+        await dispatch(syncManPowerStatus(manPower.uuid))
+        const updatedState = getState() as RootState
+        const completed = updatedState.manPower.syncCompleted
+        dispatch(setCompleted(completed))
+        await new Promise(resolve => setTimeout(resolve, 3000))
+      }catch(error){
+        dispatch(setError(String(error)))
+        continue
+      }
+    }
+
     // RESET ALL COMPLETED STATE
     dispatch(resetActivityCompleted());
     dispatch(resetTaskCompleted());
+    dispatch(resetManPowerStatusCompleted())
     } catch (error) {
         throw rejectWithValue(String(error))
     }

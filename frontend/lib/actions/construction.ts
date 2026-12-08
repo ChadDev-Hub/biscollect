@@ -47,6 +47,19 @@ export const syncTransformer = async (data: FormData) => {
    * @param data - The FormData payload containing the transformer task details.
    * @returns The result of the sync operation.
    */
-  const response = await api.post("v1/constrution/transformer_task/sync", data);
+  const response = await api.post("v1/construction/transformer_task/sync", data);
   return response.data as SyncResult;
 };
+
+
+
+export const syncManpower = async (data:FormData) => {
+  /**
+   * Syncs a Transformer Task to the server.
+   *
+   * @param data - The FormData payload containing the transformer task details.
+   * @returns The result of the sync operation.
+   */
+  const response = await api.post("v1/construction/manpower_status/sync", data)
+  return response.data as SyncResult;
+}
