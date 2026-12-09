@@ -137,7 +137,8 @@ export const syncManPowerStatus = createAsyncThunk<ManPowerStatus, string, {reje
         const selectStore = selectTransaction.objectStore("manpower_status")
         const selectIndex = selectStore.index("uuid")
         const result:ManPowerStatus = await selectIndex.get(uuid)
-
+        
+        await selectTransaction.done
         // PROCESS THE RESULT INTO FORM DATA
         const formData = new FormData()
         if(result){
@@ -153,6 +154,7 @@ export const syncManPowerStatus = createAsyncThunk<ManPowerStatus, string, {reje
         const updateTransaction = db.transaction("manpower_status", "readwrite")
         const updateStore = updateTransaction.objectStore("manpower_status")
         await updateStore.put(newData);
+        await updateTransaction.done
         return newData;
 
       } catch (error) {

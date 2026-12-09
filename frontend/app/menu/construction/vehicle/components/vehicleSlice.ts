@@ -1,7 +1,8 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { VehicleReport } from "@/types/construction";
 import { getDB } from "@/lib/db";
-
+import {isAxiosError} from 'axios'
+import { syncVehicleReport } from '@/lib/actions/construction';
 
 // ASYNCTHUNKS
 
@@ -90,16 +91,55 @@ export const deleteAllVehicleReport = createAsyncThunk<void, string, {rejectValu
   }
 )
 
+export const syncAllVehicleReport = createAsyncThunk<VehicleReport, string, {rejectValue: string}> (
+   "vehicleReport/syncAll",
+  async (uuid, {rejectWithValue}) => {
+    try {
+      const db = await getDB()
+      const selectTransaction = db.transaction("vehicle_report", "readonly")
+      const selectStore = selectTransaction.objectStore("vehicle_report")
+      const selectIndex = selectStore.index("uuid")
+      const result:VehicleReport = await selectIndex.get(uuid)
+      await selectTransaction.done
+      const formData = new FormData()
+      if(result){
+        for (const [key, value] of Object.entries(result))
+          formData.append(key, String(value))
+      }
+      
+      const response = await syncVehicleReport(formData)
+      const newData = {
+        ...result,
+        ...response
+      }
+      const updateTransaction = db.transaction("vehicle_report", "readwrite")
+      const updateStore = updateTransaction.objectStore("vehicle_report")
+      await updateStore.put(newData)
+      
+      await updateTransaction.done
+      return newData
+    } catch (error) {
+      if (isAxiosError(error)){
+        return rejectWithValue(error.response?.data.detail)
+      } else {
+        return rejectWithValue(String(error))
+      }
+    }
+  } 
+)
+
 type SliceType = {
   data: VehicleReport[];
   loading: boolean;
   error?: string;
+  syncedCompleted: number;
 };
 
 const initialState: SliceType = {
   data: [],
   loading: false,
   error: undefined,
+  syncedCompleted: 0
 };
 
 const VehicleSlice = createSlice({
@@ -110,6 +150,9 @@ const VehicleSlice = createSlice({
       state.loading = true; 
       state.data = action.payload;
       state.loading = false;
+    },
+    resetCompleted: (state) => {
+      state.syncedCompleted = 0;
     }
   },
   extraReducers: (builder) => {
@@ -161,8 +204,17 @@ const VehicleSlice = createSlice({
       })
       .addCase(deleteVehicleReport.rejected, (state, action)=> {
         state.error = action.error.message
+      });
+      // SYNC VEHICLE REPORT
+      builder
+      .addCase(syncAllVehicleReport.fulfilled, (state, action)=>{
+        const item = state.data.find((item)=>item.uuid === action.payload.uuid)
+        if (item){
+          Object.assign(item, action.payload)
+        }
+        state.syncedCompleted ++ 
       })
   },
 });
-export const {filterVehicle} = VehicleSlice.actions;
+export const {filterVehicle, resetCompleted} = VehicleSlice.actions;
 export default VehicleSlice.reducer;

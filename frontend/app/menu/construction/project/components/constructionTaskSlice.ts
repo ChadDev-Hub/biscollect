@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
-import type { LineConstructionType } from "@/types/construction";
+import type { LineConstructionType, OtherTaskType } from "@/types/construction";
 import type { Select } from "@/types/select-type";
 import { GetConductorName, GetNeutralName } from "@/lib/actions/conductor";
 import { getDB } from "@/lib/db";
@@ -9,13 +9,14 @@ import type { TransformerInstallation } from "@/types/transformer";
 import { DeleteRecordType } from "@/types/delete";
 import { syncLine, syncTransformer } from "@/lib/actions/construction";
 import axios from "axios";
+import { submitOtherTask, fetchOtherTask } from '../(task)/other-task/compoents/otherTaskAsyncThunk';
 
 // FETCH CONSTRUCTION TASK
 export const fetchConstructionTask = createAsyncThunk<
   LineConstructionType[] | TransformerInstallation[],
   string,
-  { rejectValue: string }
->("constructionTask/fetchConstructionTask", async (cuuid: string) => {
+  { rejectValue: string,}
+>("constructionTask/fetchConstructionTask", async (cuuid: string, {dispatch}) => {
   try {
     const db = getDB();
     const transaction = (await db).transaction(
@@ -63,8 +64,8 @@ export const fetchConstructionTask = createAsyncThunk<
     const transformerReverseFilter = transformerReverse.filter(
       (transformer) => !transformer.is_deleted,
     );
-
-    return [...filetere_line_construction, ...transformerReverseFilter].sort(
+    const otherTask = await dispatch(fetchOtherTask(cuuid)).unwrap()
+    return [...filetere_line_construction, ...transformerReverseFilter, ...otherTask].sort(
       (a, b) => {
         const dateA = new Date(a.date_accomplished ?? a.date).getDate();
         const dateB = new Date(b.date_accomplished ?? b.date).getDate();
@@ -475,7 +476,7 @@ export const updateTransformerInstallationPctAcc = createAsyncThunk<
 
 // =================================== TRANSFORMER =====================================
 
-type ConstructionTaskType = (LineConstructionType | TransformerInstallation)[];
+type ConstructionTaskType = (LineConstructionType | TransformerInstallation | OtherTaskType)[];
 
 type ConstructionTaskState = {
   construction_task: ConstructionTaskType;
@@ -789,7 +790,21 @@ export const constructionTaskSlice = createSlice({
         }
         state.syncCompleted ++;
         state.syncError = undefined;
-      })
+      });
+      // OTHER TASK
+  
+    builder
+        .addCase(submitOtherTask.fulfilled, (state, action)=>{
+            state.construction_task.push(action.payload)
+            state.loading = false
+        })
+        .addCase(submitOtherTask.pending, (state)=>{
+            state.loading = true
+        })
+        .addCase(submitOtherTask.rejected, (state, action)=>{
+            state.error = action.error.message
+            state.loading = false
+        })
   },
 });
 

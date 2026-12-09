@@ -63,3 +63,14 @@ export const syncManpower = async (data:FormData) => {
   const response = await api.post("v1/construction/manpower_status/sync", data)
   return response.data as SyncResult;
 }
+
+export const syncVehicleReport = async(data:FormData) => {
+  /**
+   * Syncs a Vehicle Report to the server.
+  *
+  * @param data - The FormData payload containing the vehicle report details.
+  * @returns The result of the sync operation.
+  */
+  const response = await api.post("v1/construction/vehicle_report/sync", data);
+  return response.data as SyncResult;
+}

@@ -2,7 +2,7 @@
 
 import React, { useRef } from "react";
 import Link from "next/link";
-import { X, UtilityPole, ArrowUpRight, Zap } from "lucide-react";
+import { X, UtilityPole, ArrowUpRight, Zap, Hammer } from "lucide-react";
 import { useSearchParams, usePathname } from "next/navigation";
 import {useAppDispatch} from '@/app/hooks';
 import {pushUrl} from '@/app/common/slice/navigationSlice';
@@ -88,6 +88,31 @@ const AddTask = () => {
               <h4 className="font-semibold">Transformer Installation</h4>
               <p className="text-xs text-base-content/60 mt-1">
                 Create a new transformer installation
+              </p>
+            </div>
+
+            <ArrowUpRight
+              size={18}
+              className="text-base-content/40 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary group-active:-translate-y-0.5 group-active:translate-x-0.5 group-active:text-primary"
+            />
+          </Link>
+
+
+
+          <Link
+            id="transformer-installation"
+            onClick={ handleClick}
+            href={`/menu/construction/project/other-task?cuuid=${project_id}`}
+            className="group flex items-center gap-4 rounded-xl border border-base-300 p-4 transition-all hover:border-primary hover:bg-primary/5 active:border-primary active:bg-primary/5"
+          >
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Hammer size={22} />
+            </div>
+
+            <div className="flex-1">
+              <h4 className="font-semibold">Other Task</h4>
+              <p className="text-xs text-base-content/60 mt-1">
+                Create a new Other Task
               </p>
             </div>
 

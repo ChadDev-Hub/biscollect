@@ -14,6 +14,7 @@ import { TransformerInstallation } from "@/types/transformer";
 import { syncConstructionActivity, resetCompleted as resetActivityCompleted } from './construction-slice';
 import { syncLineTask, syncTransformerTask } from '../project/components/constructionTaskSlice';
 import {resetCompleted as resetTaskCompleted} from "../project/components/constructionTaskSlice"
+import { syncAllVehicleReport, resetCompleted } from '../vehicle/components/vehicleSlice';
 
 export const syncAllConstruction = createAsyncThunk<void, void>(
   "constructionSync/all",
@@ -83,33 +84,26 @@ export const syncAllConstruction = createAsyncThunk<void, void>(
       for(const constuction of result){
         if(!constuction.is_synced){
             await dispatch(syncConstructionActivity(constuction.uuid)).unwrap();
-            const updatedState  = getState() as RootState
-            const completed = updatedState.construction.syncComplete
-            dispatch(setCompleted(completed))
+            dispatch(setCompleted())
         }
       }
     // ITERRATE EACH LINECONSTRUCTION TASK AND DISPATCH TO SYNC
     for(const lineTask of filteredLineResult){
         try {
             await dispatch(syncLineTask(lineTask.uuid)).unwrap();
-            const lineTaskState = getState() as RootState
-            const completed = lineTaskState.constructionTask.syncCompleted
-            dispatch(setCompleted(completed))
-            await new Promise(resolve => setTimeout(resolve, 3000))
+            dispatch(setCompleted())
         } catch (error) {
             dispatch(setError(String(error)))
             continue
         }
     }
+    // ITERRATE EACH
 
     // ITERATE EACH TRANSFORMER CONSTRUCTION TASK AND DISPATCH TO SYNC
     for ( const transformerTask of filteredTransformerResult){
       try {
         await dispatch(syncTransformerTask(transformerTask.uuid))
-        const updatedState = getState() as RootState
-        const completed = updatedState.constructionTask.syncCompleted
-        dispatch(setCompleted(completed))
-        await new Promise(resolve => setTimeout(resolve, 3000))
+        dispatch(setCompleted())
       } catch (error) {
         dispatch(setError(String(error)))
         continue
@@ -119,20 +113,31 @@ export const syncAllConstruction = createAsyncThunk<void, void>(
     for (const manPower of filteredManpowerResult){
       try{
         await dispatch(syncManPowerStatus(manPower.uuid))
-        const updatedState = getState() as RootState
-        const completed = updatedState.manPower.syncCompleted
-        dispatch(setCompleted(completed))
-        await new Promise(resolve => setTimeout(resolve, 3000))
+        dispatch(setCompleted())
       }catch(error){
         dispatch(setError(String(error)))
         continue
       }
     }
 
+    // ITERATE OVER VEHICLE REPORT RESULT AND DISPATCH TO SYNC
+    for (const vehicleReport of filteredvehicleReport){
+      try {
+        await dispatch(syncAllVehicleReport(vehicleReport.uuid))
+        dispatch(setCompleted())
+        await new Promise(resolve => setTimeout(resolve, 3000))
+      } catch (error) {
+        dispatch(setError(String(error)))
+        continue
+      }
+    }
+
     // RESET ALL COMPLETED STATE
+
     dispatch(resetActivityCompleted());
     dispatch(resetTaskCompleted());
     dispatch(resetManPowerStatusCompleted())
+    dispatch(resetCompleted())
     } catch (error) {
         throw rejectWithValue(String(error))
     }
@@ -156,8 +161,8 @@ const syncConstructionSlice = createSlice({
       state.syncedProgress = action.payload.syncedProgress;
       state.syncedTotal = action.payload.syncedTotal;
     },
-    setCompleted: (state, action:PayloadAction<number>) => {
-        state.syncedComplete += action.payload
+    setCompleted: (state) => {
+        state.syncedComplete ++
         state.syncedProgress = Math.round((state.syncedComplete / state.syncedTotal) * 100)
 
     },

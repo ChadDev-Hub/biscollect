@@ -11,6 +11,7 @@ import Search from "@/app/common/components/search";
 import NoItemsFound from "../../../../common/components/noItemFound";
 import TransformerInstallationCard from "../(task)/transformer-installation/components/transformer-installation-card";
 import DeleteRecord from "@/app/common/components/buttons/delete";
+import OtherTaskCard from '../(task)/other-task/compoents/otherTaskCard';
 
 const ConstructionTaskContainer = () => {
   const dispatch = useAppDispatch();
@@ -74,6 +75,10 @@ const ConstructionTaskContainer = () => {
                     }}
                   />
                 </TransformerInstallationCard>;
+              case "Other Task":
+                return <OtherTaskCard key={index} data={entry}>
+                  
+                </OtherTaskCard>
               default:
                 return null;
             }

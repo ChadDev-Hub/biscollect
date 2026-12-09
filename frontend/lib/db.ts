@@ -8,7 +8,7 @@ export function getDB() {
   }
 
   if (!dbPromise) {
-    dbPromise = openDB("biscollect", 9, {
+    dbPromise = openDB("biscollect", 10, {
       upgrade(db, oldVersion, newVersion, tx) {
         if (oldVersion < 1) {
           if (!db.objectStoreNames.contains("new_connections")) {
@@ -124,6 +124,17 @@ export function getDB() {
           if(db.objectStoreNames.contains("manpower_status")){
             const store = tx.objectStore("manpower_status");
             store.createIndex("uuid", "uuid", { unique: true });
+          }
+        }
+        // NEW TABLE FOR OTHER TASK
+        if(oldVersion < 10){
+          if(!db.objectStoreNames.contains("other_task")){
+            const store = db.createObjectStore("other_task", { 
+              keyPath: "id",
+              autoIncrement: true });
+
+            store.createIndex("uuid", "uuid", { unique: true });
+            store.createIndex("cuuid", "cuuid", {unique: false})
           }
         }
       },

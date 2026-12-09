@@ -9,6 +9,7 @@ import ManPowerStatusSlice from './menu/construction/personels/components/person
 import VehicleSlice from '@/app/menu/construction/vehicle/components/vehicleSlice';
 import syncConstructionSlice from './menu/construction/components/constructionSync-Slice';
 
+
 export const store  = configureStore({
     reducer: {
         construction: constructionSlice,
@@ -29,6 +30,7 @@ export const store  = configureStore({
                     'constructionTask/addLineConstruction',
                     'lineConstructionDetail/fetchDetail',
                     'vehicleReport/fetchData',
+                    'otherTask/submit'
                 ],
                 ignoredPaths: [
                     'constructionTask.construction_task',
@@ -36,6 +38,7 @@ export const store  = configureStore({
                     'changeMeter.data',
                     'newConnection.data',
                     'vehicleReport.data',
+                    'otherTask.data'
                     
                 ],
                 ignoredActionPaths: [
