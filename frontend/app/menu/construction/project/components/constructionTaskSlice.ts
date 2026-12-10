@@ -9,7 +9,7 @@ import type { TransformerInstallation } from "@/types/transformer";
 import { DeleteRecordType } from "@/types/delete";
 import { syncLine, syncTransformer } from "@/lib/actions/construction";
 import axios from "axios";
-import { submitOtherTask, fetchOtherTask } from '../(task)/other-task/compoents/otherTaskAsyncThunk';
+import { submitOtherTask, fetchOtherTask, updateOtherTaskPctAcc, deleteOtherTask} from '../(task)/other-task/compoents/otherTaskAsyncThunk';
 
 // FETCH CONSTRUCTION TASK
 export const fetchConstructionTask = createAsyncThunk<
@@ -259,7 +259,7 @@ export const deleteConstructionLineDetail = createAsyncThunk<
   }
 });
 
-type PctAcc = {
+export type PctAcc = {
   uuid: string;
   pct_acc?: number;
 };
@@ -791,8 +791,9 @@ export const constructionTaskSlice = createSlice({
         state.syncCompleted ++;
         state.syncError = undefined;
       });
+
+
       // OTHER TASK
-  
     builder
         .addCase(submitOtherTask.fulfilled, (state, action)=>{
             state.construction_task.push(action.payload)
@@ -804,6 +805,18 @@ export const constructionTaskSlice = createSlice({
         .addCase(submitOtherTask.rejected, (state, action)=>{
             state.error = action.error.message
             state.loading = false
+        });
+    builder
+    // UPDATE PCT ACCOMPLISHED
+        .addCase(updateOtherTaskPctAcc.fulfilled, (state, action)=> {
+            const item = state.construction_task.find((item)=>item.uuid === action.payload.uuid)
+            if(item){
+               Object.assign(item, action.payload)
+              }
+        })
+      // DELETE OTHER TASK
+        .addCase(deleteOtherTask.fulfilled, (state, action)=> {
+          state.construction_task = state.construction_task.filter((item)=>item.uuid !== action.payload.uuid)
         })
   },
 });
