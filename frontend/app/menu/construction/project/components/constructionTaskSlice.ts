@@ -9,7 +9,7 @@ import type { TransformerInstallation } from "@/types/transformer";
 import { DeleteRecordType } from "@/types/delete";
 import { syncLine, syncTransformer } from "@/lib/actions/construction";
 import axios from "axios";
-import { submitOtherTask, fetchOtherTask, updateOtherTaskPctAcc, deleteOtherTask} from '../(task)/other-task/compoents/otherTaskAsyncThunk';
+import { submitOtherTask, fetchOtherTask, updateOtherTaskPctAcc, deleteOtherTask, syncOtherTask} from '../(task)/other-task/compoents/otherTaskAsyncThunk';
 
 // FETCH CONSTRUCTION TASK
 export const fetchConstructionTask = createAsyncThunk<
@@ -817,6 +817,13 @@ export const constructionTaskSlice = createSlice({
       // DELETE OTHER TASK
         .addCase(deleteOtherTask.fulfilled, (state, action)=> {
           state.construction_task = state.construction_task.filter((item)=>item.uuid !== action.payload.uuid)
+        });
+    builder
+        .addCase(syncOtherTask.fulfilled, (state, action)=>{
+          const item = state.construction_task.find((item)=>item.uuid === action.payload.uuid)
+          if (item){ 
+            Object.assign(item, action.payload)
+          }
         })
   },
 });
