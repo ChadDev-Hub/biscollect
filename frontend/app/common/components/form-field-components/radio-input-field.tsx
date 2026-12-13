@@ -35,7 +35,7 @@ const CheckBoxFieldOption = <T extends FieldValues>({
         {options.map((option, index) => (
           
             <label key={index} className={`flex  ${ selected === option ?  ` ${isDisabled ? 
-            'bg-base-200' : 'bg-secondary'} text-white` : '' } hover:cursor-pointer active:border-primary  hover:border-primary border place-content-center rounded-box  w-full `}>
+            'bg-secondary/45' : 'bg-secondary'} text-white` : '' } hover:cursor-pointer active:border-primary  hover:border-primary border place-content-center rounded-box  w-full `}>
               <input
                 disabled ={isDisabled}
                 hidden

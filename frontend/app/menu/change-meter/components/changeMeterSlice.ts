@@ -105,6 +105,8 @@ export const deleteChangeMeter = createAsyncThunk<DeleteRecordType, DeleteRecord
   },
 )
 
+// SYNC CHANGE METER
+
 // INTERFACES
 type ChangeMeterState = {
   data: ChangeMeterType[];

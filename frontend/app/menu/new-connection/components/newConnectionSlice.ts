@@ -1,8 +1,11 @@
+import { Alert } from '@/types/alert';
 import {createSlice, createAsyncThunk} from "@reduxjs/toolkit";
 import type {PayloadAction} from "@reduxjs/toolkit";
 import {getDB} from "@/lib/db";
 import { NewConnectionType } from '@/types/new-connection';
 import {DeleteRecordType} from '@/types/delete';
+import { SyncNewConnection } from '@/lib/actions/new-connection-action';
+import { isAxiosError } from 'axios';
 
 
 
@@ -86,6 +89,52 @@ export const editNewConnection = createAsyncThunk<NewConnectionType, NewConnecti
     }
 )
 
+ 
+
+export const syncNewConnection = createAsyncThunk<void, void, {rejectValue: string}>(
+    "newConnection/sync",
+    async(_,{rejectWithValue, dispatch}) =>{
+        try{
+            const db = await getDB();
+            const getTransaction = db.transaction("new_connections", "readonly");
+            const getStore = getTransaction.objectStore("new_connections")
+            const getAll:NewConnectionType[]= await getStore.getAll();
+            const filtered = getAll.filter((item)=>!item.is_synced)
+            await getTransaction.done
+            
+            for (const filter of filtered){
+                const formData = new FormData();
+                for (const [key, value] of Object.entries(filter)) {
+                    if(value === undefined || value === null) continue;
+                    if(value instanceof File){
+                        formData.append(key,value)
+                    }else{
+                        formData.append(key,String(value))
+                    }
+                }
+                const response = await SyncNewConnection(formData);
+                const newData = {
+                    ...filter,
+                   ...response
+                }
+                const updateTransaction = db.transaction("new_connections", "readwrite");
+                const updateStore = updateTransaction.objectStore("new_connections")
+                await updateStore.put(newData)
+                await updateTransaction.done
+                dispatch(updateSynced(newData))
+                dispatch
+            }
+            
+        }catch(error){
+            if(isAxiosError(error)){
+                return rejectWithValue(error.response?.data.detail);
+            }else{
+                return rejectWithValue(String(error))
+            }
+        }
+    }
+)
+
 
 // ASYNC THUNKS ============================================================================================
 
@@ -93,6 +142,11 @@ export const editNewConnection = createAsyncThunk<NewConnectionType, NewConnecti
 type NewConnectionState = {
     data: NewConnectionType[];
     loading: boolean;
+    syncedCompleted?: number
+    syncedTotal?:number;
+    syncedLoading?: boolean;
+    syncedProgress?: number;
+    syncedError?: Alert;
     error: string;
 }
 const initialState: NewConnectionState = {
@@ -111,6 +165,12 @@ const NewConnectionSlice = createSlice({
             state.data = action.payload;
             state.loading = false;
         },
+        updateSynced :(state,action:PayloadAction<NewConnectionType>) =>{
+            const item = state.data.find((item)=>item.uuid == action.payload.uuid)
+            if(item){
+                Object.assign(item, action.payload)
+            }
+        }
     },
     extraReducers: (builder) => {
         builder
@@ -188,5 +248,5 @@ const NewConnectionSlice = createSlice({
     },
 });
 
-export const { filterNewConnection } = NewConnectionSlice.actions;
+export const { filterNewConnection, updateSynced } = NewConnectionSlice.actions;
 export default NewConnectionSlice.reducer;

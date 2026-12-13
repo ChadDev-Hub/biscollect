@@ -1,8 +1,11 @@
 
+import { Alert } from './alert';
+
 
 export type SyncProgress = {
     /** SyncProgress  **/
-    syncedError?: string;
+    syncedName?: string;
+    syncedError?: Alert;
     syncedLoading: boolean;
     syncedTotal: number;
     syncedComplete: number;

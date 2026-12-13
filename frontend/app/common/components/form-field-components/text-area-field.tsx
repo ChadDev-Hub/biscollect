@@ -26,29 +26,25 @@ const TextAreaField = <T extends FieldValues>({
         <span className="">{label}</span>
         {required && <span className="text-red-500">*</span>}
       </label>
-      <label className="textarea w-full">
-      {Icon && (
-        <div className="bg-base-200 p-2 rounded-full w-fit ">
-          <Icon className="text-primary size-4" />
-        </div>
-      )}
-      <textarea
-        disabled={isDisabled}
-        placeholder={label}
-        className="textarea w-full"
-        {...register(name, {
-          required: {
-            value: required ?? false,
-            message: `${label} is required`,
-          },
-        })}
-      >
-        
-      </textarea>
-
+      <label className={`textarea w-full ${isDisabled && "ring ring-gray-500"}`}>
+        {Icon && (
+          <div className="bg-base-200 p-2 rounded-full w-fit ">
+            <Icon className="text-primary size-4" />
+          </div>
+        )}
+        <textarea
+          disabled={isDisabled}
+          placeholder={label}
+          className="textarea w-full"
+          {...register(name, {
+            required: {
+              value: required ?? false,
+              message: `${label} is required`,
+            },
+          })}
+        ></textarea>
       </label>
-      
-      
+
       {error && <span className="text-red-500 text-xs italic">{error}</span>}
     </fieldset>
   );

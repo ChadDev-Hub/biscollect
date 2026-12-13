@@ -9,7 +9,6 @@ import OtherTask from './compoents/otherTaskEntryForm';
 const Page = () => {
   return (
     <Suspense fallback={<div>Loading...</div>}>
-
         <OtherTask/>
     </Suspense>
   )

@@ -73,7 +73,7 @@ const CoordinatesField =<T extends FieldValues> ({
       </label>
       <div className="w-full grid grid-cols-2 gap-2 place-items-center">
         <div className="flex flex-col gap-2">
-          <label className="input">
+          <label className={`input ${is_disabled && "ring ring-gray-500"}`}>
             <Icon className="text-base-content size-6" />
             <input
               disabled={is_disabled}
@@ -86,7 +86,7 @@ const CoordinatesField =<T extends FieldValues> ({
               className="grow w-full"
             />
           </label>
-          <label className="input w-full">
+          <label className={`input ${is_disabled && "ring ring-gray-500"}`}>
             <Icon className="text-base-content size-6" />
             <input
               disabled={is_disabled}

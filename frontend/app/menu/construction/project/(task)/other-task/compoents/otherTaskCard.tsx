@@ -98,7 +98,7 @@ const OtherTaskCard = ({ data}: Props) => {
           <Delete onClick={handleDelete}/>
           <Link
             onClick={handleNavigate}
-            href={`${currentPath}/line-construction/full-detail?uuid=${data.uuid}`}
+            href={`${currentPath}/other-task/full-detail?uuid=${data.uuid}`}
             className="btn btn-primary btn-sm"
           >
             Full Detail

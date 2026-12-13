@@ -2,24 +2,27 @@
 import React,{useEffect} from "react";
 import { useOnline } from "@/app/common/components/hooks/online-provider";
 import { Loader, CloudUpload, CloudOff } from "lucide-react";
-import { useAlert } from "@/app/common/components/alert";
 import { useProgress } from '@/app/common/components/hooks/progress';
+import { useStackingAlert } from '@/app/common/components/stacking-alert';
+import { Alert } from '@/types/alert';
+
+
 
 type Props = {
   loading: boolean;
-  error?: string;
+  errorAlert?: Alert;
+  successAlert?: Alert;
   handleSync: () => void;
   progress: number;
 };
 
-const CloudSync = ({ loading, handleSync, error, progress }: Props) => {
+const CloudSync = ({ loading, handleSync, errorAlert, progress }: Props) => {
   const { isOnline } = useOnline();
-  const {showAlert} = useAlert()
+  const  {appendAlerts}= useStackingAlert()
   const {setShowProgress, setProgress } = useProgress()
 
   useEffect(()=>{
       const showLoading = () =>{
-        
         if (progress === 0){
           setShowProgress(false)
           setProgress(progress)
@@ -31,8 +34,9 @@ const CloudSync = ({ loading, handleSync, error, progress }: Props) => {
       showLoading();
   }, [progress, setProgress,setShowProgress])
   useEffect(()=>{
-    if(error) showAlert(error, "error")
-  }, [error,showAlert])
+    if(!errorAlert) return; 
+    if(errorAlert) appendAlerts(errorAlert)
+  }, [errorAlert,appendAlerts])
   return (
       <button
         disabled={loading || !isOnline}

@@ -3,13 +3,14 @@
 import { Dispatch, SetStateAction } from "react";
 
 type Props = {
+  isDisable?:boolean;
   maxStep?: number;
   step?: number;
   setStep?: Dispatch<SetStateAction<number>>;
   isValid: boolean;
 };
 
-const FormButton = ({ maxStep, step, setStep, isValid }: Props) => {
+const FormButton = ({ maxStep, step, setStep, isValid, isDisable }: Props) => {
   const handleNextStep = () => {
     if (setStep === undefined || step === undefined || maxStep === undefined) {
       return;
@@ -24,7 +25,7 @@ const FormButton = ({ maxStep, step, setStep, isValid }: Props) => {
     <>
       { !isLastStep ? (
         <button
-          disabled={!isValid}
+          disabled={!isValid || isDisable}
           type="button"
           className="btn btn-primary"
           onClick={handleNextStep}
@@ -33,7 +34,7 @@ const FormButton = ({ maxStep, step, setStep, isValid }: Props) => {
         </button>
       ) : (
         <button 
-        disabled={!isValid} 
+        disabled={!isValid || isDisable} 
         type="submit" 
         className="btn btn-primary">
           Submit

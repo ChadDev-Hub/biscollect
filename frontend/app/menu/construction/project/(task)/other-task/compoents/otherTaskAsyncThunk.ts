@@ -6,6 +6,40 @@ import { PctAcc } from "../../../components/constructionTaskSlice";
 import { DeleteRecordType } from "@/types/delete";
 import { isAxiosError } from "axios";
 
+export const editOtherTask = createAsyncThunk<void, OtherTaskType>(
+  "otherTask/edit",
+  async (data, {rejectWithValue})=> {
+    try {
+      const db = await getDB();
+      const transaction = db.transaction("other_task", "readwrite");
+      const store = transaction.objectStore("other_task")
+      await store.put(data)
+      await transaction.done
+    } catch (error) {
+      return rejectWithValue(error)
+    }
+  }
+)
+
+
+
+export const fetchOtherTaskDetail = createAsyncThunk<OtherTaskType,string>(
+  "otherTask/detail",
+  async (uuid:string, {rejectWithValue}) =>{
+    try {
+      const db  = await getDB()
+      const transaction = db.transaction("other_task", "readonly")
+      const store = transaction.objectStore("other_task")
+      const index = store.index("uuid")
+      const result:OtherTaskType = await index.get(uuid)
+      await transaction.done
+      return result
+    } catch (error) {
+      return rejectWithValue(error)
+    }
+  }
+)
+
 export const fetchOtherTask = createAsyncThunk<
   OtherTaskType[],
   string,
@@ -17,6 +51,7 @@ export const fetchOtherTask = createAsyncThunk<
     const store = transaction.objectStore("other_task");
     const index = store.index("cuuid");
     const result: OtherTaskType[] = await index.getAll(cuuid);
+    await transaction.done
     return result;
   } catch (error) {
     return rejectWithValue(String(error));
@@ -50,6 +85,7 @@ export const updateOtherTaskPctAcc = createAsyncThunk<
     const index = store.index("uuid");
     const result: OtherTaskType = await index.get(data.uuid);
     result.pct_acc = data.pct_acc;
+    result.is_synced = false;
     await store.put(result);
     await transaction.done;
     return result;
@@ -76,6 +112,8 @@ export const deleteOtherTask = createAsyncThunk<
     return rejectWithValue(String(error));
   }
 });
+
+
 export const syncOtherTask = createAsyncThunk<
   OtherTaskType,
   string,
@@ -87,8 +125,8 @@ export const syncOtherTask = createAsyncThunk<
     const store = getTransaction.objectStore("other_task");
     const index = store.index("uuid");
     const result: OtherTaskType = await index.get(uuid);
+    await getTransaction.done
     const formData = new FormData();
-
     for (const [key, value] of Object.entries(result)) {
       if (value == undefined || value == null) continue;
       if (value instanceof File) {
@@ -98,17 +136,19 @@ export const syncOtherTask = createAsyncThunk<
       }
     }
     const response = await syncOther(formData);
+    
     const newData = {
       ...result,
       ...response,
     };
     const updateTransaction = db.transaction("other_task", "readwrite");
     const updateStore = updateTransaction.objectStore("other_task");
-    updateStore.put(newData);
+    await updateStore.put(newData);
+    await updateTransaction.done
     return newData;
   } catch (error) {
     if (isAxiosError(error)) {
-      return rejectWithValue(error.response?.data.detail);
+      return rejectWithValue(`${error.response?.data.detail}`);
     } else {
       return rejectWithValue(String(error));
     }

@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { useSearchParams } from "next/navigation";
-import {  popUrl } from '@/app/common/slice/navigationSlice';
+import { popUrl } from "@/app/common/slice/navigationSlice";
 import { OtherTaskType } from "@/types/construction";
 import InputField from "@/app/common/components/form-field-components/input-field";
 import { CalendarCheckIcon, NotepadText, MapPin } from "lucide-react";
@@ -12,14 +12,23 @@ import TextAreaField from "@/app/common/components/form-field-components/text-ar
 import CoordinatesField from "@/app/common/components/form-field-components/coordinates-field";
 import FormButton from "@/app/common/components/buttons/form-button";
 import SubmitCompletion from "@/app/common/components/submit-completion";
-import { useAppSelector, useAppDispatch } from '@/app/hooks';
-import { submitOtherTask } from './otherTaskAsyncThunk';
+import { useAppSelector, useAppDispatch } from "@/app/hooks";
+import {
+  submitOtherTask,
+  fetchOtherTaskDetail,
+  editOtherTask,
+} from "./otherTaskAsyncThunk";
+import EditButton from "@/app/common/components/buttons/edit-button";
 
-const OtherTask = () => {
+type Props = {
+  viewFullDetail?: boolean;
+};
+const OtherTask = ({ viewFullDetail }: Props) => {
+  const [isEditing, setIsEditing] = useState(true);
   const params = useSearchParams();
   const cuuid = params.get("cuuid");
-const dispatch = useAppDispatch()
-
+  const uuid = params.get("uuid");
+  const dispatch = useAppDispatch();
   const {
     reset,
     register,
@@ -30,36 +39,60 @@ const dispatch = useAppDispatch()
   } = useForm<OtherTaskType>({
     defaultValues: {
       cuuid: cuuid!,
-      task: "Other Task"
+      task: "Other Task",
     },
   });
 
   // HANDLE SUBMIT
   const onSubmit: SubmitHandler<OtherTaskType> = (data) => {
     data.uuid = data.uuid ?? crypto.randomUUID();
-    dispatch(submitOtherTask(data))
-
+    if (viewFullDetail) {
+      dispatch(editOtherTask(data));
+      setIsEditing(false)
+    } else {
+      dispatch(submitOtherTask(data));
+      setIsEditing(true)
+    }
   };
 
   const handleNewEntry = () => {
-    reset();
+    reset({
+      cuuid : cuuid!}
+    );
   };
   const handleClick = () => {
-    dispatch(popUrl())
-  }
-  const returningPath = useAppSelector((state)=>state.navigation.history.at(-1))
+    dispatch(popUrl());
+  };
+
+  // EFFECT IF VEIW FULL DETAIL
+  useEffect(() => {
+    if (!viewFullDetail) return;
+    const fetch_reset_form = async () => {
+      const result = await dispatch(fetchOtherTaskDetail(uuid!)).unwrap();
+      reset(result);
+      setIsEditing(false);
+    };
+    fetch_reset_form();
+  }, [viewFullDetail, uuid, dispatch, reset]);
+  const returningPath = useAppSelector((state) =>
+    state.navigation.history.at(-1),
+  );
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="flex flex-col p-4 gap-4 bg-base-200 card w-full max-w-lg shadow-md"
+      className="flex flex-col p-4 gap-4 bg-base-200 relative card w-full max-w-lg shadow-md"
     >
       <h1>OTHER TASK</h1>
-      {isSubmitSuccessful ? (
+      {viewFullDetail && (
+        <EditButton is_editing={isEditing} setIsEditing={setIsEditing} />
+      )}
+
+      {isSubmitSuccessful && !viewFullDetail ? (
         <SubmitCompletion
-        returnPath={returningPath ?? "/menu"}
-        onClick={handleClick}
-         onNewEntry={handleNewEntry} 
-         />
+          returnPath={returningPath ?? "/menu"}
+          onClick={handleClick}
+          onNewEntry={handleNewEntry}
+        />
       ) : (
         <>
           <InputField
@@ -67,6 +100,7 @@ const dispatch = useAppDispatch()
             name="date"
             label="Date"
             required
+            isDisabled={!isEditing}
             Icon={CalendarCheckIcon}
             inputType="date"
             error={errors?.date?.message}
@@ -74,21 +108,27 @@ const dispatch = useAppDispatch()
           <TextAreaField
             register={register}
             name="description"
+            isDisabled={!isEditing}
             label="Description"
             required
             Icon={NotepadText}
             error={errors?.description?.message}
           />
           <CoordinatesField
+            is_disabled={!isEditing}
             Icon={MapPin}
             register={register}
             control={control}
             setValue={setValue}
             latitudeError={errors.latitude?.message}
           />
-          <ImageField control={control} error={errors.image?.message} />
+          <ImageField
+            is_disabled={!isEditing}
+            control={control}
+            error={errors.image?.message}
+          />
 
-          <FormButton isValid={isValid} />
+          <FormButton isDisable={!isEditing}  isValid={isValid} />
         </>
       )}
     </form>

@@ -143,7 +143,7 @@ const InputField = <T extends FieldValues>({
         {required && <span className=" text-red-500">*</span>}
       </label>
       <div className="relative">
-        <label className="input w-full px-1">
+        <label className={`input w-full px-1  ${isDisabled && "ring ring-gray-500"}`}>
           <div className="py-2">
             <div className="bg-base-200 p-2 rounded-full">
               {Icon && <Icon className="text-primary size-4" />}
