@@ -30,7 +30,7 @@ const ProgressProvider = ({ children }: Props) => {
   return (
     <ProgressContext.Provider value={{ setProgress, setShowProgress }}>
       {showProgress  && (
-        <div className="bg-base-300 rounded-box flex flex-col items-center justify-center gap-2 w-full max-w-xs p-4 z-100 fixed bottom-3/12 left-1/2 -translate-x-1/2">
+        <div className="bg-accent rounded-box flex flex-col items-center justify-center gap-2 w-full max-w-xs p-4 z-100 fixed bottom-3/12 left-1/2 -translate-x-1/2">
           <h1 className="text-lg font-bold text-base-content">Syncing...</h1>
 
           {progress > 0 ? <div

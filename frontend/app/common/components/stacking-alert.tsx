@@ -46,7 +46,7 @@ const StackingAlert = ({ children }: Props) => {
 
     const timer = setTimeout(() => {
       removeAlert(alert[0].id);
-    }, 1000);
+    }, 3000);
 
     return () => clearTimeout(timer);
   }, [alert]);

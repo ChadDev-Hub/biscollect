@@ -24,7 +24,7 @@ const NewConnectionContainer = () => {
 
   return (
 
-    <div className="flex w-full max-w-6xl gap-4 flex-col justify-center  px-4">
+    <div className="flex w-full max-w-6xl gap-4 flex-col justify-center ">
       <div>
         <Search
         loading={loading}

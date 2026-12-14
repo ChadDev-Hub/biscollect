@@ -136,6 +136,7 @@ export const syncAllConstruction = createAsyncThunk<void, void>(
               responseMessage: String(error)
             }
           }));
+          dispatch(setCompleted())
           continue;
         }
       }
@@ -156,6 +157,7 @@ export const syncAllConstruction = createAsyncThunk<void, void>(
               responseMessage: String(error)
             }
           }));
+          dispatch(setCompleted())
           continue;
         }
       }
@@ -178,6 +180,7 @@ export const syncAllConstruction = createAsyncThunk<void, void>(
             }
           }
           ));
+          dispatch(setCompleted())
           continue;
         }
       }
@@ -198,6 +201,7 @@ export const syncAllConstruction = createAsyncThunk<void, void>(
               responseMessage: String(error)
             }
           }));
+          dispatch(setCompleted())
           continue;
         }
       }
@@ -218,6 +222,7 @@ export const syncAllConstruction = createAsyncThunk<void, void>(
               responseMessage: String(error)
             }
           }));
+          dispatch(setCompleted())
           continue;
         }
       }

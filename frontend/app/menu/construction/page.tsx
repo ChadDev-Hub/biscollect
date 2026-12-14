@@ -8,6 +8,7 @@ import ConstructionContainer from "./components/constuction-project-containter";
 import CloudSync from "@/app/common/components/buttons/cloud-sync";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import { syncAllConstruction } from "./components/constructionSync-Slice";
+import { SyncProgress } from '../../../types/sync-result';
 
 const Construction = () => {
   const {
@@ -22,7 +23,7 @@ const Construction = () => {
   const handleSync = () => {
     dispatch(syncAllConstruction());
   };
-  
+  console.log("Loading", syncedLoading, syncedComplete, syncedProgress)
   return (
     <>
       <ToolsNavar>
@@ -30,7 +31,7 @@ const Construction = () => {
           <ReturnMenu />
         </div>
         <CloudSync
-          progress={syncedProgress}
+          progress={syncedProgress ?? 0}
           errorAlert={syncedError}
           loading={syncedLoading}
           handleSync={handleSync}
